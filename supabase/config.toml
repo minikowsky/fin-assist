@@ -16,6 +16,10 @@ extra_search_path = ["public", "extensions"]
 # The maximum number of rows returns from a view, table, or stored procedure. Limits payload size
 # for accidental or malicious requests.
 max_rows = 1000
+# New tables, views, sequences and functions that `postgres` creates in `public` get no Data API
+# grants (`anon`, `authenticated`, `service_role`), so local and CI match production: every table
+# migration grants `authenticated` explicitly. Local stack only; never `supabase config push`ed.
+auto_expose_new_tables = false
 
 [api.tls]
 # Enable HTTPS endpoints locally using a self-signed certificate.

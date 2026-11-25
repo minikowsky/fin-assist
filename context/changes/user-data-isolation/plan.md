@@ -436,15 +436,15 @@ Add the `db:deploy` wrapper, merge, then wire it into Workers Builds and roll ou
 
 #### Automated
 
-- [ ] 1.1 `npx supabase --version` prints `3.2.0` after `npm ci`
-- [ ] 1.2 `npx supabase db reset` applies the migration cleanly on local Supabase
-- [ ] 1.3 `npm run db:check` passes on the repo's migrations
-- [ ] 1.4 `npm run db:check` fails on a temporary destructive migration, passes with the override marker, temp file removed
-- [ ] 1.5 `npm run lint && npx astro check && npm run build` pass
+- [x] 1.1 `npx supabase --version` prints `3.2.0` after `npm ci`
+- [x] 1.2 `npx supabase db reset` applies the migration cleanly on local Supabase
+- [x] 1.3 `npm run db:check` passes on the repo's migrations
+- [x] 1.4 `npm run db:check` fails on a temporary destructive migration, passes with the override marker, temp file removed
+- [x] 1.5 `npm run lint && npx astro check && npm run build` pass
 
 #### Manual
 
-- [ ] 1.6 CLAUDE.md migration conventions read clearly and match the guard's actual rules
+- [x] 1.6 CLAUDE.md migration conventions read clearly and match the guard's actual rules
 
 ### Phase 2: pgTAP RLS tests in CI
 
