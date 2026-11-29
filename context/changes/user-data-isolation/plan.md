@@ -469,18 +469,18 @@ Add the `db:deploy` wrapper, merge, then wire it into Workers Builds and roll ou
 
 #### Automated
 
-- [x] 4.1 `npm run db:deploy` with `SUPABASE_DB_URL` unset exits non-zero with a clear message
-- [x] 4.2 `npm run db:deploy` against local Supabase succeeds and a second run reports nothing to push
-- [x] 4.3 `npm run db:check`, `npm run lint`, `npx astro check` and `npm run build` pass
+- [x] 4.1 `npm run db:deploy` with `SUPABASE_DB_URL` unset exits non-zero with a clear message — 0a96e23
+- [x] 4.2 `npm run db:deploy` against local Supabase succeeds and a second run reports nothing to push — 0a96e23
+- [x] 4.3 `npm run db:check`, `npm run lint`, `npx astro check` and `npm run build` pass — 0a96e23
 
 #### Manual
 
-- [x] 4.4 Second production smoke user exists and its credentials are in the password manager
-- [x] 4.5 `SUPABASE_DB_URL` is an encrypted Builds variable, not a Worker secret
-- [x] 4.6 Production dry run lists exactly the revoke-anon migration
-- [x] 4.7 Retried Builds run succeeds, log shows the migration applied before deploy, no password in the log
-- [x] 4.8 `supabase migration list` shows the migration applied remotely
-- [x] 4.9 Production two-user smoke passes all steps
-- [x] 4.10 CLAUDE.md and `deployment-plan.md` reflect the new deploy command, secret and rollback target
-- [x] 4.11 Production `pg_default_acl` grants nothing to `anon`/`authenticated` on `public` tables and sequences, recorded
-- [x] 4.12 `master` ruleset rejects direct pushes and required green `ci` and `smoke` for the merge
+- [x] 4.4 Second production smoke user exists and its credentials are in the password manager — 5c367df
+- [x] 4.5 `SUPABASE_DB_URL` is an encrypted Builds variable, not a Worker secret — 5c367df
+- [x] 4.6 Production dry run lists exactly the revoke-anon migration — 5c367df
+- [x] 4.7 Retried Builds run succeeds, log shows the migration applied before deploy, no password in the log — 5c367df
+- [x] 4.8 `supabase migration list` shows the migration applied remotely — 5c367df
+- [x] 4.9 Production two-user smoke passes all steps — 5c367df
+- [x] 4.10 CLAUDE.md and `deployment-plan.md` reflect the new deploy command, secret and rollback target — 5c367df
+- [x] 4.11 Production `pg_default_acl` grants nothing to `anon`/`authenticated` on `public` tables and sequences, recorded — 5c367df
+- [x] 4.12 `master` ruleset rejects direct pushes and required green `ci` and `smoke` for the merge — 5c367df
