@@ -436,23 +436,23 @@ Add the `db:deploy` wrapper, merge, then wire it into Workers Builds and roll ou
 
 #### Automated
 
-- [x] 1.1 `npx supabase --version` prints `3.2.0` after `npm ci`
-- [x] 1.2 `npx supabase db reset` applies the migration cleanly on local Supabase
-- [x] 1.3 `npm run db:check` passes on the repo's migrations
-- [x] 1.4 `npm run db:check` fails on a temporary destructive migration, passes with the override marker, temp file removed
-- [x] 1.5 `npm run lint && npx astro check && npm run build` pass
+- [x] 1.1 `npx supabase --version` prints `3.2.0` after `npm ci` — cff84ae
+- [x] 1.2 `npx supabase db reset` applies the migration cleanly on local Supabase — cff84ae
+- [x] 1.3 `npm run db:check` passes on the repo's migrations — cff84ae
+- [x] 1.4 `npm run db:check` fails on a temporary destructive migration, passes with the override marker, temp file removed — cff84ae
+- [x] 1.5 `npm run lint && npx astro check && npm run build` pass — cff84ae
 
 #### Manual
 
-- [x] 1.6 CLAUDE.md migration conventions read clearly and match the guard's actual rules
+- [x] 1.6 CLAUDE.md migration conventions read clearly and match the guard's actual rules — cff84ae
 
 ### Phase 2: pgTAP RLS tests in CI
 
 #### Automated
 
-- [ ] 2.1 `npm run test:db` passes locally, running both test files
-- [ ] 2.2 Catalog guard fails on a temporary table without RLS and passes again once removed
-- [ ] 2.3 `npm run db:check` and `npm run lint` still pass
+- [x] 2.1 `npm run test:db` passes locally, running both test files
+- [x] 2.2 Catalog guard fails on a temporary table without RLS and passes again once removed
+- [x] 2.3 `npm run db:check` and `npm run lint` still pass
 - [ ] 2.4 The PR's CI run is green, including the new `supabase test db` step
 
 ### Phase 3: Two-user smoke harness
