@@ -217,7 +217,7 @@ Only connect Builds after Phase 5 passes, so the first auto-deploy lands on a Wo
   - Remove the `/auth/signup` page and endpoint (the PRD has no sign-up flow).
   - Re-check Workers Logs pricing after 2026-12-01.
 
-## Outcome (2026-10-25)
+## Outcome (2026-10-25, updated 2026-11-29)
 
 | Item | Value |
 |---|---|
@@ -226,18 +226,23 @@ Only connect Builds after Phase 5 passes, so the first auto-deploy lands on a Wo
 | Supabase | project `fin-assist`, ref `ckvcyftxbatipvjhrome`, **eu-north-1** (Stockholm), Free plan, sign-up off |
 | Worker secrets | `SUPABASE_URL`, `SUPABASE_KEY` (anon/publishable key) |
 | Bindings | `ASSETS` only (no KV, no Images) |
-| Versions | `87a824c3-…` first deploy, no secrets (**never roll back to it**) → `06b8facc-…` one secret → `1499a110-54d9-4027-abe3-51a942bb46fe` both secrets, manual → `0cd08f45-40d1-488d-89d3-fed0192917af` first Workers Builds deploy |
-| **Rollback target** | `0cd08f45-40d1-488d-89d3-fed0192917af` (current; previous known-good `1499a110-…`) |
-| Workers Builds | repo `minikowsky/fin-assist`, root `/`, build `npx astro sync && npm run lint && npx astro check && npm run build`, deploy `npx wrangler deploy`, production branch `master`, preview builds **off**, no build variables |
+| Versions | `87a824c3-…` first deploy, no secrets (**never roll back to it**) → `06b8facc-…` one secret → `1499a110-54d9-4027-abe3-51a942bb46fe` both secrets, manual → `0cd08f45-40d1-488d-89d3-fed0192917af` first Workers Builds deploy → `7e8577a2-73f4-43a1-abbb-f62fb09a86f5` merge of PR #14, old deploy command, no migration (2026-11-29) → `dff0974b-8384-4743-9d94-a0c3ff13a693` first deploy through `npm run db:deploy`, applied migration `20261125223737` (2026-11-29) |
+| **Rollback target** | `dff0974b-8384-4743-9d94-a0c3ff13a693` (current; previous known-good `7e8577a2-…`, same app code; the migration is privilege-only, so rolling back to it needs no DB change) |
+| Workers Builds | repo `minikowsky/fin-assist`, root `/`, build `npx astro sync && npm run lint && npx astro check && npm run build`, deploy `npm run db:deploy && npx wrangler deploy` (since 2026-11-29; was `npx wrangler deploy`), production branch `master`, preview builds **off** |
+| Builds variables | `SUPABASE_DB_URL`, **encrypted**: Supabase Session pooler URL (IPv4, port 5432, user `postgres.ckvcyftxbatipvjhrome`), used only by `npm run db:deploy`. Builds-only, never a Worker runtime secret. If it ever leaks into a log, rotate the DB password and update it. |
+| `master` | ruleset `master_ruleset`: PR required (0 approvals), `ci` and `smoke` checks required, force push and deletion blocked, no bypass (since 2026-11-29) |
+| Supabase migrations | applied by Workers Builds before each deploy (`npm run db:deploy`: destructive-migration guard, then `supabase db push --remote`). History: `20261125223737_revoke_anon_default_privileges` (2026-11-29) |
+| Supabase default privileges (`public`) | checked 2026-11-29 via `pg_default_acl`: `postgres`-owned tables (`r`) and sequences (`S`) grant only `postgres` and `service_role` (no `anon`, no `authenticated`). Unchanged on purpose: `postgres` functions (`f`) still grant `EXECUTE` to `anon` and `authenticated`, so a `security definer` function in `public` is callable over RPC; `supabase_admin` defaults still grant everything to `anon`/`authenticated`, but cover only Supabase-created objects, not migrations (which run as `postgres`). |
 | Supabase auth URLs | Site URL and Redirect URL `https://fin-assist.minik.workers.dev` |
+| Production smoke users | A (`SMOKE_EMAIL`/`SMOKE_PASSWORD`) and B (`SMOKE_EMAIL_B`/`SMOKE_PASSWORD_B`), both auto-confirmed, credentials in the password manager. Two-user smoke passed on `dff0974b-…` (2026-11-29). |
 
 ## Follow-up gates (open, none run now)
 
 - [ ] **Upgrade to Workers Paid ($5/month) before CSV import ships.** Fresh-isolate requests already take 13–31 ms of CPU against the 10 ms Free limit (Phase 5); watch Workers Logs for error 1102 until then.
-- [ ] Branch protection on `master`, requiring GitHub Actions CI to pass and work to go through PRs. Builds deploys every push regardless of CI.
+- [x] Branch protection on `master`, requiring GitHub Actions CI to pass and work to go through PRs. Builds deploys every push regardless of CI. *(2026-11-29, change `user-data-isolation`: ruleset `master_ruleset` (PR, `ci` + `smoke` required, no bypass), enabled before PR #14 merged.)*
 - [ ] Before turning on preview builds, set up a separate `fin-assist-preview` Worker and its own Supabase project.
 - [ ] `OPENROUTER_API_KEY`: add it to `env.schema` and `wrangler secret put` it when prediction lands.
-- [ ] First table: `supabase db push` for migrations, with RLS enabled.
+- [x] First table: `supabase db push` for migrations, with RLS enabled. *(2026-11-29, change `user-data-isolation`: Workers Builds now runs `npm run db:deploy` before every deploy. The first migration, `20261125223737_revoke_anon_default_privileges` (privileges only), was applied by the retried build of `f797fab`, version `dff0974b-…`; `supabase migration list` shows it remotely. CI enforces the RLS convention with pgTAP (`supabase/tests/database/`). The first domain table lands with its slice.)*
 - [ ] Remove the `/auth/signup` page and endpoint.
 - [ ] Re-check Workers Logs pricing after 2026-12-01.
 - [ ] Supabase Free pauses after about 7 days of inactivity: consider a keep-alive or the Pro plan.
