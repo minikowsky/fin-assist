@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "smoke": "node scripts/smoke.mjs",
     "db:check": "node scripts/check-migrations.mjs",
+    "db:deploy": "node scripts/db-deploy.mjs",
     "test:db": "supabase test db"
   },
   "dependencies": {

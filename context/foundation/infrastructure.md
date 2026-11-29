@@ -112,7 +112,8 @@ The team deployed on the Free plan because "it's only a few family members." The
 - **Approval**:
   - **Agent may run unattended:** `astro build`, `astro preview`, `wrangler versions upload` (non-promoted), `wrangler deployments list`, `wrangler tail`, `wrangler secret list`.
   - **Human runs or approves:** `wrangler deploy` to production (or the merge to `master` once CI auto-deploys), `wrangler secret put` on production, `wrangler rollback`.
-  - **Human only, in the dashboard:** deleting the Worker or a KV namespace, Supabase production migrations that drop data, and rotating primary keys.
+  - **Human only, in the dashboard:** deleting the Worker or a KV namespace, and rotating primary keys.
+  - **Supabase production migrations:** applied automatically on merge to `master` (Workers Builds runs `npm run db:deploy` before `wrangler deploy`). A destructive one (dropping or rewriting data) needs the `-- allow-destructive: <reason>` marker, in a reviewed PR behind the `master` ruleset.
 - **Logs**:
   - **Runtime:** `npx wrangler tail fin-assist --format json` for a live stream (production deployment only).
   - **Historical:** Workers Logs (`observability.enabled: true` is already set in `wrangler.jsonc`), via the dashboard or the Cloudflare API MCP server.

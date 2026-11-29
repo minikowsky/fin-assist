@@ -459,19 +459,19 @@ Add the `db:deploy` wrapper, merge, then wire it into Workers Builds and roll ou
 
 #### Automated
 
-- [x] 3.1 Local `npm run smoke` passes every step, including the two-user dashboard steps
-- [x] 3.2 Existing-account mode with B unset exits non-zero before any request and names the missing variables
-- [x] 3.3 Existing-account mode with two locally created users passes
-- [x] 3.4 `npm run lint` passes
-- [ ] 3.5 The PR's CI smoke job is green
+- [x] 3.1 Local `npm run smoke` passes every step, including the two-user dashboard steps — 2a4815f
+- [x] 3.2 Existing-account mode with B unset exits non-zero before any request and names the missing variables — 2a4815f
+- [x] 3.3 Existing-account mode with two locally created users passes — 2a4815f
+- [x] 3.4 `npm run lint` passes — 2a4815f
+- [x] 3.5 The PR's CI smoke job is green — 2a4815f
 
 ### Phase 4: Production migration path through Workers Builds
 
 #### Automated
 
-- [ ] 4.1 `npm run db:deploy` with `SUPABASE_DB_URL` unset exits non-zero with a clear message
-- [ ] 4.2 `npm run db:deploy` against local Supabase succeeds and a second run reports nothing to push
-- [ ] 4.3 `npm run db:check`, `npm run lint`, `npx astro check` and `npm run build` pass
+- [x] 4.1 `npm run db:deploy` with `SUPABASE_DB_URL` unset exits non-zero with a clear message
+- [x] 4.2 `npm run db:deploy` against local Supabase succeeds and a second run reports nothing to push
+- [x] 4.3 `npm run db:check`, `npm run lint`, `npx astro check` and `npm run build` pass
 
 #### Manual
 

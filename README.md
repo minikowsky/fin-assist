@@ -191,8 +191,8 @@ BASE_URL=https://your-app.example \
 
 GitHub Actions runs two jobs on every push and PR to `master`:
 
-- **ci** — lint, `astro check` and build. Configure `SUPABASE_URL` and `SUPABASE_KEY` as repository secrets for the build step.
-- **smoke** — starts a local Supabase via the Supabase CLI, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
+- **ci** — destructive-migration guard (`npm run db:check`), lint, `astro check` and build. Configure `SUPABASE_URL` and `SUPABASE_KEY` as repository secrets for the build step.
+- **smoke** — starts a local Supabase via the Supabase CLI, runs the pgTAP database tests (`supabase test db`), builds, serves the production preview on the Cloudflare runtime and runs the two-user `npm run smoke` against it. No secrets required.
 
 ## License
 
