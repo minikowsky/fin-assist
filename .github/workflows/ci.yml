@@ -16,6 +16,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run db:check
       - run: npx astro sync
       - run: npm run lint
       - run: npx astro check
@@ -40,6 +41,8 @@ jobs:
         run: |
           supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
           supabase status -o env | grep -E '^(API_URL|ANON_KEY)=' > supabase.env
+      - name: Run pgTAP database tests
+        run: supabase test db
       - name: Configure secrets for build and preview
         run: |
           source supabase.env

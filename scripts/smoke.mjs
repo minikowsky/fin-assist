@@ -1,79 +1,169 @@
 // Smoke test: proves the built app, the Cloudflare adapter and the Supabase auth flow still work together.
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
-// Set SMOKE_EMAIL and SMOKE_PASSWORD to sign in with an existing account instead of signing up (production-safe).
+// It runs two users, A and B, in separate sessions (one cookie jar each) that are signed in at the same time,
+// and checks that neither sees the other's data.
+// By default both are fresh sign-ups (smoke-<ts>-a|b@example.com), which needs email confirmation disabled.
+// To sign in with existing accounts instead (production-safe), set all four variables: SMOKE_EMAIL and
+// SMOKE_PASSWORD for user A, SMOKE_EMAIL_B and SMOKE_PASSWORD_B for user B. If only some are set, it exits 1
+// before sending any request, so the isolation steps can't be skipped silently.
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4321";
-const existingAccount = Boolean(process.env.SMOKE_EMAIL && process.env.SMOKE_PASSWORD);
-const email = existingAccount ? process.env.SMOKE_EMAIL : `smoke-${Date.now()}@example.com`;
-const password = existingAccount ? process.env.SMOKE_PASSWORD : "Smoke-Test-Passw0rd!";
-const jar = new Map();
-
-function cookieHeader() {
-  return [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
+const CREDENTIAL_VARS = ["SMOKE_EMAIL", "SMOKE_PASSWORD", "SMOKE_EMAIL_B", "SMOKE_PASSWORD_B"];
+const missingVars = CREDENTIAL_VARS.filter((name) => !process.env[name]);
+const existingAccount = missingVars.length === 0;
+if (!existingAccount && missingVars.length < CREDENTIAL_VARS.length) {
+  console.error(`Existing-account mode needs all of ${CREDENTIAL_VARS.join(", ")}. Missing: ${missingVars.join(", ")}`);
+  process.exit(1);
 }
 
-function storeCookies(response) {
-  for (const raw of response.headers.getSetCookie()) {
-    const [pair, ...attrs] = raw.split(";");
-    const [name, ...rest] = pair.split("=");
-    const expired = attrs.some((a) => /max-age=0/i.test(a.trim()));
-    if (expired) jar.delete(name.trim());
-    else jar.set(name.trim(), rest.join("="));
+// Each session owns its cookie jar, so A and B stay signed in side by side.
+function createSession(email, password) {
+  const jar = new Map();
+
+  function cookieHeader() {
+    return [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
   }
+
+  function storeCookies(response) {
+    for (const raw of response.headers.getSetCookie()) {
+      const [pair, ...attrs] = raw.split(";");
+      const [name, ...rest] = pair.split("=");
+      const expired = attrs.some((a) => /max-age=0/i.test(a.trim()));
+      if (expired) jar.delete(name.trim());
+      else jar.set(name.trim(), rest.join("="));
+    }
+  }
+
+  async function request(path, { method = "GET", form } = {}) {
+    const response = await fetch(BASE_URL + path, {
+      method,
+      redirect: "manual",
+      headers: {
+        Cookie: cookieHeader(),
+        Origin: BASE_URL,
+        ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+      },
+      body: form ? new URLSearchParams(form).toString() : undefined,
+    });
+    storeCookies(response);
+    return {
+      status: response.status,
+      location: response.headers.get("location") ?? "",
+      body: await response.text(),
+    };
+  }
+
+  return { email, password, request };
 }
 
-async function request(path, { method = "GET", form } = {}) {
-  const response = await fetch(BASE_URL + path, {
-    method,
-    redirect: "manual",
-    headers: {
-      Cookie: cookieHeader(),
-      Origin: BASE_URL,
-      ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
-    },
-    body: form ? new URLSearchParams(form).toString() : undefined,
-  });
-  storeCookies(response);
-  return { status: response.status, location: response.headers.get("location") ?? "" };
+const runId = Date.now();
+const signupPassword = "Smoke-Test-Passw0rd!";
+const A = existingAccount
+  ? createSession(process.env.SMOKE_EMAIL, process.env.SMOKE_PASSWORD)
+  : createSession(`smoke-${runId}-a@example.com`, signupPassword);
+const B = existingAccount
+  ? createSession(process.env.SMOKE_EMAIL_B, process.env.SMOKE_PASSWORD_B)
+  : createSession(`smoke-${runId}-b@example.com`, signupPassword);
+
+// Astro HTML-escapes rendered text and Supabase may lowercase emails, so match the escaped form case-insensitively.
+const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" };
+function bodyMentions(body, text) {
+  const escaped = text.replace(/[&<>'"]/g, (c) => HTML_ESCAPES[c]);
+  return body.toLowerCase().includes(escaped.toLowerCase());
+}
+
+// Signs the user in (signing up first in signup mode) and leaves the session signed in.
+function signInSteps(label, user) {
+  return [
+    ...(existingAccount
+      ? []
+      : [
+          [
+            `${label}: signup creates account`,
+            () =>
+              user.request("/api/auth/signup", {
+                method: "POST",
+                form: { email: user.email, password: user.password },
+              }),
+            { status: 302, location: "/auth/confirm-email" },
+          ],
+        ]),
+    [
+      `${label}: signin rejects wrong password`,
+      () => user.request("/api/auth/signin", { method: "POST", form: { email: user.email, password: "wrong" } }),
+      { status: 302, location: "/auth/signin?error=" },
+    ],
+    [
+      `${label}: signin accepts correct password`,
+      () => user.request("/api/auth/signin", { method: "POST", form: { email: user.email, password: user.password } }),
+      { status: 302, location: "/" },
+    ],
+    [`${label}: dashboard renders for signed-in user`, () => user.request("/dashboard"), { status: 200 }],
+  ];
+}
+
+function signOutSteps(label, user) {
+  return [
+    [
+      `${label}: signout clears session`,
+      () => user.request("/api/auth/signout", { method: "POST" }),
+      { status: 302, location: "/" },
+    ],
+    [
+      `${label}: dashboard redirects after signout`,
+      () => user.request("/dashboard"),
+      { status: 302, location: "/auth/signin" },
+    ],
+  ];
 }
 
 const steps = [
-  ["home renders", () => request("/"), { status: 200 }],
-  ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
-  ...(existingAccount
-    ? []
-    : [
-        [
-          "signup creates account",
-          () => request("/api/auth/signup", { method: "POST", form: { email, password } }),
-          { status: 302, location: "/auth/confirm-email" },
-        ],
-      ]),
+  ["home renders", () => A.request("/"), { status: 200 }],
+  ["dashboard redirects anonymous user", () => A.request("/dashboard"), { status: 302, location: "/auth/signin" }],
+  ...signInSteps("A", A),
+  ...signInSteps("B", B),
+
+  // ---- Cross-user isolation steps ----
+  // A and B are both signed in here. Slices append their data assertions to this block, before the end marker:
+  // A creates data, then B must not see it (bodyExcludes) or change it (status), and A must still see it.
+  // Match on values unique to the run (e.g. include runId) so leftovers from earlier runs can't hide a leak.
   [
-    "signin rejects wrong password",
-    () => request("/api/auth/signin", { method: "POST", form: { email, password: "wrong" } }),
-    { status: 302, location: "/auth/signin?error=" },
+    "A: dashboard shows A's email, not B's",
+    () => A.request("/dashboard"),
+    { status: 200, bodyIncludes: [A.email], bodyExcludes: [B.email] },
   ],
   [
-    "signin accepts correct password",
-    () => request("/api/auth/signin", { method: "POST", form: { email, password } }),
-    { status: 302, location: "/" },
+    "B: dashboard shows B's email, not A's",
+    () => B.request("/dashboard"),
+    { status: 200, bodyIncludes: [B.email], bodyExcludes: [A.email] },
   ],
-  ["dashboard renders for signed-in user", () => request("/dashboard"), { status: 200 }],
-  ["signout clears session", () => request("/api/auth/signout", { method: "POST" }), { status: 302, location: "/" }],
-  ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
+  [
+    "A: dashboard still shows only A's email after B signed in",
+    () => A.request("/dashboard"),
+    { status: 200, bodyIncludes: [A.email], bodyExcludes: [B.email] },
+  ],
+  // ---- End of cross-user isolation steps ----
+
+  ...signOutSteps("A", A),
+  ...signOutSteps("B", B),
 ];
 
 let failed = 0;
 for (const [name, run, expected] of steps) {
   const actual = await run();
+  const missing = (expected.bodyIncludes ?? []).filter((text) => !bodyMentions(actual.body, text));
+  const leaked = (expected.bodyExcludes ?? []).filter((text) => bodyMentions(actual.body, text));
   const ok =
     actual.status === expected.status &&
-    (expected.location === undefined || actual.location.startsWith(expected.location));
+    (expected.location === undefined || actual.location.startsWith(expected.location)) &&
+    missing.length === 0 &&
+    leaked.length === 0;
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}  -> ${actual.status} ${actual.location}`);
   if (!ok) {
     failed++;
     console.log(`      expected ${expected.status} ${expected.location ?? ""}`);
+    if (missing.length) console.log(`      body is missing: ${missing.join(", ")}`);
+    if (leaked.length) console.log(`      body must not contain: ${leaked.join(", ")}`);
   }
 }
 
