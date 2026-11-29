@@ -475,12 +475,12 @@ Add the `db:deploy` wrapper, merge, then wire it into Workers Builds and roll ou
 
 #### Manual
 
-- [ ] 4.4 Second production smoke user exists and its credentials are in the password manager
-- [ ] 4.5 `SUPABASE_DB_URL` is an encrypted Builds variable, not a Worker secret
-- [ ] 4.6 Production dry run lists exactly the revoke-anon migration
-- [ ] 4.7 Retried Builds run succeeds, log shows the migration applied before deploy, no password in the log
-- [ ] 4.8 `supabase migration list` shows the migration applied remotely
-- [ ] 4.9 Production two-user smoke passes all steps
-- [ ] 4.10 CLAUDE.md and `deployment-plan.md` reflect the new deploy command, secret and rollback target
-- [ ] 4.11 Production `pg_default_acl` grants nothing to `anon`/`authenticated` on `public` tables and sequences, recorded
-- [ ] 4.12 `master` ruleset rejects direct pushes and required green `ci` and `smoke` for the merge
+- [x] 4.4 Second production smoke user exists and its credentials are in the password manager
+- [x] 4.5 `SUPABASE_DB_URL` is an encrypted Builds variable, not a Worker secret
+- [x] 4.6 Production dry run lists exactly the revoke-anon migration
+- [x] 4.7 Retried Builds run succeeds, log shows the migration applied before deploy, no password in the log
+- [x] 4.8 `supabase migration list` shows the migration applied remotely
+- [x] 4.9 Production two-user smoke passes all steps
+- [x] 4.10 CLAUDE.md and `deployment-plan.md` reflect the new deploy command, secret and rollback target
+- [x] 4.11 Production `pg_default_acl` grants nothing to `anon`/`authenticated` on `public` tables and sequences, recorded
+- [x] 4.12 `master` ruleset rejects direct pushes and required green `ci` and `smoke` for the merge
