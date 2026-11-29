@@ -28,7 +28,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run lint` — ESLint with type-checked rules
 - `npm run lint:fix` — auto-fix lint issues
 - `npm run format` — Prettier (includes prettier-plugin-astro + prettier-plugin-tailwindcss)
-- `npm run smoke` — dependency-free auth-flow smoke test (`scripts/smoke.mjs`) against a running server, `BASE_URL` env (default `http://localhost:4321`). Run after dependency upgrades; CI runs it against the production preview with a local Supabase.
+- `npm run smoke` — dependency-free auth-flow smoke test (`scripts/smoke.mjs`) against a running server, `BASE_URL` env (default `http://localhost:4321`). Runs two users (A and B) in separate sessions, signed in at the same time, and checks neither sees the other's data; slices append data assertions to its "Cross-user isolation steps" block. By default it signs up two fresh users; existing-account runs (production) need all of `SMOKE_EMAIL`/`SMOKE_PASSWORD` and `SMOKE_EMAIL_B`/`SMOKE_PASSWORD_B`, and a partial set exits `1` before any request. Run after dependency upgrades; CI runs it against the production preview with a local Supabase.
 - `npm run db:check` — dependency-free destructive-migration guard (`scripts/check-migrations.mjs`) over `supabase/migrations/*.sql`; prints `file:line` per violation. CI runs it on every push and PR.
 
 Pre-commit hooks: husky + lint-staged runs `eslint --fix` on `*.{ts,tsx,astro}` and `prettier --write` on `*.{json,css,md}`.

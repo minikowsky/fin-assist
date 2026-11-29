@@ -450,19 +450,19 @@ Add the `db:deploy` wrapper, merge, then wire it into Workers Builds and roll ou
 
 #### Automated
 
-- [x] 2.1 `npm run test:db` passes locally, running both test files
-- [x] 2.2 Catalog guard fails on a temporary table without RLS and passes again once removed
-- [x] 2.3 `npm run db:check` and `npm run lint` still pass
-- [ ] 2.4 The PR's CI run is green, including the new `supabase test db` step
+- [x] 2.1 `npm run test:db` passes locally, running both test files — aa7f6e1
+- [x] 2.2 Catalog guard fails on a temporary table without RLS and passes again once removed — aa7f6e1
+- [x] 2.3 `npm run db:check` and `npm run lint` still pass — aa7f6e1
+- [x] 2.4 The PR's CI run is green, including the new `supabase test db` step — aa7f6e1
 
 ### Phase 3: Two-user smoke harness
 
 #### Automated
 
-- [ ] 3.1 Local `npm run smoke` passes every step, including the two-user dashboard steps
-- [ ] 3.2 Existing-account mode with B unset exits non-zero before any request and names the missing variables
-- [ ] 3.3 Existing-account mode with two locally created users passes
-- [ ] 3.4 `npm run lint` passes
+- [x] 3.1 Local `npm run smoke` passes every step, including the two-user dashboard steps
+- [x] 3.2 Existing-account mode with B unset exits non-zero before any request and names the missing variables
+- [x] 3.3 Existing-account mode with two locally created users passes
+- [x] 3.4 `npm run lint` passes
 - [ ] 3.5 The PR's CI smoke job is green
 
 ### Phase 4: Production migration path through Workers Builds
