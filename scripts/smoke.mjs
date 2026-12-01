@@ -38,6 +38,7 @@ function createSession(email, password) {
     const response = await fetch(BASE_URL + path, {
       method,
       redirect: "manual",
+      signal: AbortSignal.timeout(30_000),
       headers: {
         Cookie: cookieHeader(),
         Origin: BASE_URL,
@@ -98,7 +99,11 @@ function signInSteps(label, user) {
       () => user.request("/api/auth/signin", { method: "POST", form: { email: user.email, password: user.password } }),
       { status: 302, location: "/" },
     ],
-    [`${label}: dashboard renders for signed-in user`, () => user.request("/dashboard"), { status: 200 }],
+    [
+      `${label}: dashboard renders for signed-in user`,
+      () => user.request("/dashboard"),
+      { status: 200, bodyIncludes: [user.email] },
+    ],
   ];
 }
 

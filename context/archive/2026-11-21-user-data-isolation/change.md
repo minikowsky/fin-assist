@@ -1,10 +1,10 @@
 ---
 change_id: user-data-isolation
 title: Production migration path and two-user data isolation check (F-01)
-status: implemented
+status: archived
 created: 2026-11-21
-updated: 2026-11-29
-archived_at: null
+updated: 2026-12-01
+archived_at: 2026-12-01T21:00:40Z
 ---
 
 ## Notes
