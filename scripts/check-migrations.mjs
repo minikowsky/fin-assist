@@ -10,6 +10,8 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const MIGRATIONS_DIR = path.join(ROOT, "supabase", "migrations");
 const FILENAME = /^\d{14}_[a-z0-9_]+\.sql$/;
 const MARKER = /--[ \t]*allow-destructive:([^\r\n]*)/i;
+// A dollar-quote opener: $$ or $tag$ (the tag follows identifier rules, no `$`).
+const DOLLAR_QUOTE = /\$(?:[A-Za-z_]\w*)?\$/y;
 
 const IDENT = String.raw`(?:"(?:[^"]|"")*"|[a-z_][\w$]*)`;
 const BLOCKED = [
@@ -36,8 +38,10 @@ const ALTER_TABLE_DROP_ALLOWED = /^\s+(?:constraint|default|not\s+null)\b/i;
 const ALTER_TABLE = /\balter\s+(?:foreign\s+)?table\b/i;
 
 // Blanks comments and the inside of "quoted identifiers" with spaces (newlines kept, so offsets and line numbers
-// still match the raw file) and records the `;` that end statements. String literals stay visible on purpose:
-// dynamic SQL in a DO block (`execute 'drop table …'`) must still be caught.
+// still match the raw file) and records the `;` that end statements. String literals and dollar-quoted bodies
+// ($$…$$, $tag$…$tag$) stay visible on purpose: dynamic SQL in a DO block (`execute 'drop table …'`) and function
+// bodies must still be caught. A dollar-quoted body is lexed on its own, so a `--`, `/*` or `"` inside it can't
+// hide the SQL after its closing tag.
 function lex(sql) {
   const out = sql.split("");
   const ends = [];
@@ -82,6 +86,18 @@ function lex(sql) {
       const end = close === -1 ? sql.length : close;
       blank(i + 1, end);
       i = end + 1;
+    } else if (c === "$" && !/[\w$]/.test(sql[i - 1] ?? "")) {
+      DOLLAR_QUOTE.lastIndex = i;
+      const tag = DOLLAR_QUOTE.exec(sql)?.[0];
+      if (tag) {
+        const from = i + tag.length;
+        const close = sql.indexOf(tag, from);
+        const to = close === -1 ? sql.length : close;
+        // Lexed on its own: comments inside are blanked, but nothing can reach past the closing tag.
+        const body = lex(sql.slice(from, to)).code;
+        for (let k = 0; k < body.length; k++) out[from + k] = body[k];
+        i = close === -1 ? sql.length : close + tag.length;
+      } else i++;
     } else {
       if (c === ";") ends.push(i);
       i++;

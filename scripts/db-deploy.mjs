@@ -50,4 +50,7 @@ if (run(process.execPath, [path.join(ROOT, "scripts", "check-migrations.mjs")]) 
 
 console.log(`${dryRun ? "Dry run: listing" : "Pushing"} pending migrations to the database at SUPABASE_DB_URL`);
 // --remote=<url>, never the deprecated --db-url. --yes: hosted pushes need explicit confirmation, and a build has no TTY.
-process.exit(run(SUPABASE_CLI, ["db", "push", `--remote=${dbUrl}`, "--yes", ...(dryRun ? ["--dry-run"] : [])]));
+// --skip-vault: vault secrets in config.toml are for the local stack, never production.
+process.exit(
+  run(SUPABASE_CLI, ["db", "push", `--remote=${dbUrl}`, "--yes", "--skip-vault", ...(dryRun ? ["--dry-run"] : [])]),
+);

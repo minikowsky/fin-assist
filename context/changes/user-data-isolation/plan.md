@@ -428,6 +428,11 @@ Add the `db:deploy` wrapper, merge, then wire it into Workers Builds and roll ou
 - Smoke test: `scripts/smoke.mjs`
 - CI: `.github/workflows/ci.yml`
 
+## Deviations (recorded 2026-12-01, implementation review)
+
+- **Phase 1 §2, migration `20261125223737`:** it also revokes `authenticated`'s default privileges on `public` tables and sequences, not only `anon`'s. This matches the Desired End State ("New `public` tables get no grants by default … in production") and rollout step 8. The filename keeps `revoke_anon_…` because the migration is already applied in production.
+- **Phase 1 §3, guard:** `CASCADE` is blocked everywhere except a foreign key's `on delete|update cascade`, which is a row-level rule, not a destructive DDL step (documented in CLAUDE.md).
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.
