@@ -19,7 +19,7 @@ An anonymous user who opens `/dashboard?set=12` signs in and lands on `/dashboar
 | Decision | Choice | Why (1 sentence) |
 | --- | --- | --- |
 | Email delivery | Dedicated Gmail account via `smtp.gmail.com` + app password | No domain needed, free, ~500/day, Google-signed mail reaches inboxes. |
-| Confirmation link | `token_hash` template → `/auth/confirm` verifies, signs in, lands on `/dashboard` | Works on any device; matches the PRD flow "confirm → logged in → dashboard". |
+| Confirmation link | `token_hash` template → `/auth/confirm` page → "Potwierdź" button POSTs to `/api/auth/confirm`, which verifies, signs in, lands on `/dashboard` | Works on any device, survives link-prefetching mail scanners; matches the PRD flow "confirm → logged in → dashboard". |
 | "Requested page" | Path + query; only same-site paths starting with a single `/`, else `/dashboard` | Keeps specific views (e.g. `?set=12`) while blocking open redirects. |
 | Sign-up detour | Requested page kept only through sign-in; confirmation always lands on `/dashboard` | A brand-new account has no data to return to; simplest template, no allowlist. |
 | Home page `/` | Redirect to `/dashboard`; sign-out → sign-in; starter page removed | No English starter content in production, nothing extra to build. |
@@ -34,7 +34,7 @@ An anonymous user who opens `/dashboard?set=12` signs in and lands on `/dashboar
 - `next` handling (middleware, sign-in page/form/endpoint) through one `safeNextPath` helper
 - `/` redirect, sign-out → sign-in, signed-in users bounced from auth pages, starter components removed
 - Polish UI for auth pages, forms, dashboard, `lang="pl"`; zod validation; error-code mapping
-- `/auth/confirm` route, resend endpoint + form, Polish template in `supabase/templates/`
+- `/auth/confirm` page + `/api/auth/confirm` endpoint, resend endpoint + form, Polish template in `supabase/templates/`
 - Smoke steps for all of the above; production Supabase switch-over; tracker updates
 
 **Out of scope:**
@@ -45,7 +45,7 @@ An anonymous user who opens `/dashboard?set=12` signs in and lands on `/dashboar
 
 ## Architecture / Approach
 
-The middleware adds `?next=<path+query>` to the sign-in redirect. The sign-in form passes it through a hidden field, and the endpoint redirects to `safeNextPath(next)`, which parses with `new URL` against a placeholder origin and falls back to `/dashboard`. Endpoints validate with `astro/zod` and redirect with `?error=<code>`, and pages render `authErrorMessage(code)`. Supabase's email links to `{{ .SiteURL }}/auth/confirm?token_hash=…&type=email`, and `verifyOtp` sets the session cookies, then redirects to `/dashboard`. Failures go to `/auth/confirm-email`, which hosts the resend form.
+The middleware adds `?next=<path+query>` to the sign-in redirect. The sign-in form passes it through a hidden field, and the endpoint redirects to `safeNextPath(next)`, which parses with `new URL` against a placeholder origin and falls back to `/dashboard`. Endpoints validate with `astro/zod` and redirect with `?error=<code>`, and pages render `authErrorMessage(code)`. Supabase's email links to `{{ .SiteURL }}/auth/confirm?token_hash=…&type=email`, a page whose "Potwierdź" button POSTs the token to `/api/auth/confirm`; there `verifyOtp` sets the session cookies, then redirects to `/dashboard`. Failures go to `/auth/confirm-email`, which hosts the resend form.
 
 ## Phases at a Glance
 
@@ -62,7 +62,7 @@ The middleware adds `?next=<path+query>` to the sign-in redirect. The sign-in fo
 ## Open Risks & Assumptions
 
 - Gmail may flag or limit automated sending, or land in spam. Low volume makes this unlikely; Phase 4 checks the spam folder once.
-- Email link scanners that prefetch URLs could use up the one-time token. The resend form is the recovery path.
+- Email link scanners that prefetch URLs would use up a one-time token verified on GET (resending wouldn't help: every new link is prefetched too). Verification therefore runs only on the user's button click (POST).
 - Rolling the Worker back below S-01 breaks confirmation links. Turn sign-up off first (recorded in the tracker).
 - Open sign-up relies on Supabase's per-IP rate limits only; strangers who sign up see only their own data (PRD).
 - Assumes `auth.resend` answers alike for unknown, confirmed and pending addresses. Phase 4 checks the visible behaviour.

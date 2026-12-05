@@ -1,9 +1,9 @@
 ---
 change_id: open-signup-and-return
 title: Open sign-up in production and return to the requested page after login
-status: planned
+status: plan_reviewed
 created: 2026-12-01
-updated: 2026-12-02
+updated: 2026-12-06
 archived_at: null
 ---
 

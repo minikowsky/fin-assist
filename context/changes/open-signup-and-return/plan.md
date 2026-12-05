@@ -2,7 +2,7 @@
 
 ## Overview
 
-Make sign-up, email confirmation, login and logout work for real family members in production, in Polish. Three things change in the app: an anonymous user who opens a protected page goes back to that exact page (path + query) after login, the email's confirmation link signs the user in and lands them on `/dashboard`, and a user with an expired or lost link can request a new one. Production Supabase then gets custom SMTP (a dedicated Gmail account), a Polish confirmation template, a 24 h link lifetime and open sign-up, switched on in a safe order.
+Make sign-up, email confirmation, login and logout work for real family members in production, in Polish. Three things change in the app: an anonymous user who opens a protected page goes back to that exact page (path + query) after login, the email's confirmation link opens a page whose "Potwierdź" button signs the user in and lands them on `/dashboard`, and a user with an expired or lost link can request a new one. Production Supabase then gets custom SMTP (a dedicated Gmail account), a Polish confirmation template, a 24 h link lifetime and open sign-up, switched on in a safe order.
 
 Roadmap item S-01 (`context/foundation/roadmap.md`); PRD refs FR-001, FR-002, FR-003, Access Control, NFR (Polish UI).
 
@@ -23,7 +23,7 @@ Roadmap item S-01 (`context/foundation/roadmap.md`); PRD refs FR-001, FR-002, FR
 - An anonymous visit to `/dashboard?set=12` redirects to `/auth/signin?next=%2Fdashboard%3Fset%3D12`; signing in lands on `/dashboard?set=12`. Without `next`, or with any `next` that isn't a same-site path starting with a single `/`, sign-in lands on `/dashboard`.
 - `/` redirects to `/dashboard`; sign-out lands on `/auth/signin`; signed-in users who open `/auth/signin` or `/auth/signup` are sent on (to `next` or `/dashboard`).
 - Every page a user sees in the auth flow is in Polish, `<html lang="pl">`, and errors show fixed Polish messages chosen by error code, never text taken from the URL.
-- A new user signs up in production, receives a Polish email from the Gmail sender, clicks the link (on any device), and is signed in on `/dashboard`.
+- A new user signs up in production, receives a Polish email from the Gmail sender, clicks the link (on any device), confirms with one button, and is signed in on `/dashboard`. A mail scanner that prefetches the link doesn't use up the token.
 - A reused, expired or lost link, or a sign-in before confirmation, leads to the "Sprawdź skrzynkę" page with a Polish explanation and a working "Wyślij link ponownie" form.
 - The deployment tracker reflects open sign-up, the SMTP setup and the new rollback constraint.
 
@@ -53,12 +53,12 @@ Verification: CI (`ci` + `smoke`) green, production smoke green on the new versi
 
 ## Implementation Approach
 
-Build the app side first in three phases that each leave CI green, then switch production in Phase 4. The `next` handling goes through one helper so the middleware, the sign-in page, the sign-in endpoint and the smoke test agree on one predicate. Errors travel as app-level codes in the URL and are turned into Polish text by one mapping module, which removes the reflected-text issue and centralizes translation. Email confirmation uses Supabase's `token_hash` + `verifyOtp` flow, which works in any browser, and the template lives in the repo as the source of truth for the dashboard paste.
+Build the app side first in three phases that each leave CI green, then switch production in Phase 4. The `next` handling goes through one helper so the middleware, the sign-in page, the sign-in endpoint and the smoke test agree on one predicate. Errors travel as app-level codes in the URL and are turned into Polish text by one mapping module, which removes the reflected-text issue and centralizes translation. Email confirmation uses Supabase's `token_hash` + `verifyOtp` flow, which works in any browser; verification runs only on the user's button click (POST), so link-prefetching mail scanners can't use up the token. The template lives in the repo as the source of truth for the dashboard paste.
 
 ## Critical Implementation Details
 
 - **Production order matters.** The Supabase template must not point at `/auth/confirm` before the Worker version that serves it is live, and sign-up must be switched on last, after SMTP, template and link lifetime are set. Rolling the Worker back to a pre-S-01 version breaks confirmation links (404), so turn sign-up off before such a rollback.
-- **The `next` check must parse the way browsers do.** Browsers drop tabs/newlines and treat `\` like `/`, so `/\t/evil.example` and `/\evil.example` become `//evil.example`. Validate by resolving the value against a fixed placeholder origin with the WHATWG `URL` parser and accepting it only if it starts with `/` and keeps that origin; redirect to the parsed `pathname + search`, not the raw input.
+- **The `next` check must parse the way browsers do.** Browsers drop tabs/newlines and treat `\` like `/`, so `/\t/evil.example` and `/\evil.example` become `//evil.example`. Validate by resolving the value against a fixed placeholder origin with the WHATWG `URL` parser and accepting it only if it starts with `/` and keeps that origin; redirect to the parsed `pathname + search`, not the raw input. The parser also collapses dot-segments, so `/.//evil.example` parses to the pathname `//evil.example`, which browsers follow off-site: check the emitted value too, rejecting it if it starts with `//` or doesn't resolve to the placeholder origin when parsed again.
 
 ## Phase 1: Return to the requested page
 
@@ -74,7 +74,7 @@ Carry the requested page (path + query) from the middleware through sign-in, ret
 
 **Intent**: One function that turns an untrusted `next` value into a safe same-site destination, used by every place that reads `next`.
 
-**Contract**: `safeNextPath(value: unknown): string` returns the parsed `pathname + search` when the value is a string that starts with `/` and, resolved against a placeholder origin with `new URL`, keeps that origin; otherwise returns `"/dashboard"`. `DEFAULT_AFTER_SIGNIN = "/dashboard"` exported for reuse. Rejected examples: `//evil.example`, `https://evil.example`, `/\evil.example`, `/\t/evil.example`, `""`, non-strings.
+**Contract**: `safeNextPath(value: unknown): string` returns the parsed `pathname + search` when the value is a string that starts with `/` and, resolved against a placeholder origin with `new URL`, keeps that origin, and the resulting `pathname + search` doesn't start with `//` and still resolves to the placeholder origin when parsed again; otherwise returns `"/dashboard"`. `DEFAULT_AFTER_SIGNIN = "/dashboard"` exported for reuse. Rejected examples: `//evil.example`, `https://evil.example`, `/\evil.example`, `/\t/evil.example`, `/.//evil.example`, `/%2e//evil.example`, `/x/..//evil.example`, `""`, non-strings.
 
 #### 2. Middleware records the requested page
 
@@ -205,17 +205,19 @@ Add the route the confirmation email links to, the resend form for expired or lo
 
 ### Changes Required:
 
-#### 1. Confirmation route
+#### 1. Confirmation page and endpoint
 
-**File**: `src/pages/auth/confirm.ts` (new)
+**Files**: `src/pages/auth/confirm.astro` (new), `src/pages/api/auth/confirm.ts` (new)
 
-**Intent**: Verify the email's `token_hash`, which creates the session, and land the user on the dashboard; any failure goes to the page that can resend the link.
+**Intent**: The email link opens a page, and only the user's click verifies the `token_hash`, so mail scanners that prefetch links (e.g. Defender Safe Links) can't use up the one-time token. Verifying creates the session and lands the user on the dashboard; any failure goes to the page that can resend the link.
 
-**Contract**: `GET /auth/confirm?token_hash=<string>&type=email`, `prerender = false`. Query validated with `astro/zod` (`token_hash` non-empty, `type` literal `"email"`). Success: `supabase.auth.verifyOtp({ type: "email", token_hash })` → 302 `/dashboard`. Invalid query, verification error or missing Supabase client → 302 `/auth/confirm-email?error=link_invalid` (`not_configured` for a missing client).
+**Contract**:
+- `GET /auth/confirm?token_hash=<string>&type=email` (page): makes no Supabase call; renders "Potwierdź adres e-mail" with a plain `<form method="POST" action="/api/auth/confirm">` carrying `token_hash` and `type` as hidden fields and a "Potwierdź" button. Missing `token_hash` → 302 `/auth/confirm-email?error=link_invalid`.
+- `POST /api/auth/confirm`, `prerender = false`. Form validated with `astro/zod` (`token_hash` non-empty, `type` literal `"email"`). Success: `supabase.auth.verifyOtp({ type: "email", token_hash })` → 302 `/dashboard`. Invalid input or verification error → 302 `/auth/confirm-email?error=link_invalid`; missing Supabase client → `?error=not_configured`.
 
 #### 2. Resend endpoint and form
 
-**Files**: `src/pages/api/auth/resend.ts` (new), `src/pages/auth/confirm-email.astro`, `src/components/auth/ResendForm.tsx` (new, if a React island is needed for the pending state; otherwise a plain form in the page)
+**Files**: `src/pages/api/auth/resend.ts` (new), `src/pages/auth/confirm-email.astro` (plain `<form method="POST">` in the page, no React island: `useFormStatus` never reports pending for a native form POST, so an island adds nothing)
 
 **Intent**: Let a user whose link expired, was used, or never arrived request a new one without revealing whether the address has an account.
 
@@ -235,15 +237,15 @@ Add the route the confirmation email links to, the resend form for expired or lo
 
 **Intent**: Cover the failure paths of the new routes, which work in CI and in production without sending mail.
 
-**Contract**: Anonymous GET `/auth/confirm?token_hash=smoke-<runId>-bogus&type=email` → `/auth/confirm-email?error=link_invalid`; GET `/auth/confirm` → same; POST `/api/auth/resend` with `email=not-an-email` → `/auth/confirm-email?error=invalid_input`; GET `/auth/confirm-email` → 200, body includes `action="/api/auth/resend"`.
+**Contract**: Anonymous GET `/auth/confirm?token_hash=smoke-<runId>-bogus&type=email` → 200, body includes `action="/api/auth/confirm"` and `smoke-<runId>-bogus`; POST `/api/auth/confirm` with `token_hash=smoke-<runId>-bogus&type=email` → `/auth/confirm-email?error=link_invalid`; GET `/auth/confirm` → `/auth/confirm-email?error=link_invalid`; POST `/api/auth/resend` with `email=not-an-email` → `/auth/confirm-email?error=invalid_input`; GET `/auth/confirm-email` → 200, body includes `action="/api/auth/resend"`.
 
 #### 5. Docs
 
-**File**: `CLAUDE.md`
+**Files**: `CLAUDE.md`, `README.md`
 
-**Intent**: Keep the "Auth flow" section accurate.
+**Intent**: Keep the `CLAUDE.md` "Auth flow" section and the `README.md` routes table (around line 147) accurate.
 
-**Contract**: List `confirm` and `resend` routes, the `next` parameter and `src/lib/redirect.ts`, and that the confirmation template's source of truth is `supabase/templates/confirmation.html` (pasted into the dashboard by hand).
+**Contract**: List `confirm` and `resend` routes, the `next` parameter and `src/lib/redirect.ts`, and that the confirmation template's source of truth is `supabase/templates/confirmation.html` (body) plus its subject in `supabase/config.toml`, both pasted into the dashboard by hand.
 
 ### Success Criteria:
 
@@ -278,7 +280,7 @@ Ship the code, then switch production Supabase to custom SMTP, the Polish templa
 
 #### 2. Ship the code (🤖 PR, 👤 merge)
 
-**Intent**: Get `/auth/confirm` and `/api/auth/resend` live before the template points at them.
+**Intent**: Get `/auth/confirm`, `/api/auth/confirm` and `/api/auth/resend` live before the template points at them.
 
 **Contract**: PR with `ci` and `smoke` green; merge → Workers Builds deploys. Record the new version ID. 👤 Run the production smoke in existing-account mode against it.
 
@@ -288,7 +290,7 @@ Ship the code, then switch production Supabase to custom SMTP, the Polish templa
 
 **Contract**:
 1. Authentication → Emails → SMTP Settings: custom SMTP on; host `smtp.gmail.com`, port `465`, username and sender email = the Gmail address, password = the app password, sender name `fin-assist`.
-2. Authentication → Emails → Templates → Confirm signup: subject and body from `supabase/templates/confirmation.html`.
+2. Authentication → Emails → Templates → Confirm signup: subject from `supabase/config.toml` (`[auth.email.template.confirmation]`), body from `supabase/templates/confirmation.html`.
 3. Authentication → Sign In / Providers → Email: "Confirm email" on; Email OTP expiration `86400`.
 4. Authentication → URL Configuration: Site URL still `https://fin-assist.minik.workers.dev`.
 5. Authentication → Sign In / Providers: "Allow new users to sign up" on.
@@ -312,8 +314,8 @@ Ship the code, then switch production Supabase to custom SMTP, the Polish templa
 - Workers Builds deploy succeeds and the new version ID is recorded
 - Production smoke (existing-account mode) passes on the new version
 - Supabase SMTP, template, confirm-email, OTP expiry and sign-up settings are applied in the listed order
-- A sign-up with a real inbox outside the Supabase team receives the Polish email from the Gmail sender, and its link opens `/dashboard` signed in
-- Opening the same link again shows the `link_invalid` message, and "Wyślij link ponownie" delivers a new working link
+- A sign-up with a real inbox outside the Supabase team receives the Polish email from the Gmail sender, and its link opens the confirmation page, whose "Potwierdź" button lands on `/dashboard` signed in
+- Opening the same link again and pressing "Potwierdź" shows the `link_invalid` message, and "Wyślij link ponownie" delivers a new working link
 - Signing in with a second, unconfirmed account shows the `email_not_confirmed` message on the "Sprawdź skrzynkę" page
 - In production, anonymous `/dashboard?set=x` → sign in → lands on `/dashboard?set=x`; sign-out lands on the sign-in page
 - `deployment-plan.md` reflects open sign-up, the SMTP setup, the void follow-up and the rollback constraint
@@ -330,12 +332,12 @@ Ship the code, then switch production Supabase to custom SMTP, the Polish templa
 
 ### Integration Tests:
 
-- `scripts/smoke.mjs` in CI (local Supabase, confirmations off) and against production (existing accounts): redirects with `next`, rejected `next` values, signed-in visits to auth pages, `lang="pl"`, error codes and the injected-text guard, failure paths of `/auth/confirm` and `/api/auth/resend`.
+- `scripts/smoke.mjs` in CI (local Supabase, confirmations off) and against production (existing accounts): redirects with `next`, rejected `next` values, signed-in visits to auth pages, `lang="pl"`, error codes and the injected-text guard, the confirmation page and failure paths of `/auth/confirm`, `/api/auth/confirm` and `/api/auth/resend`.
 
 ### Manual Testing Steps:
 
-1. Real-inbox sign-up in production → Polish email → link → `/dashboard` signed in.
-2. Reuse the same link → `link_invalid` → resend → new link works.
+1. Real-inbox sign-up in production → Polish email → link → "Potwierdź" → `/dashboard` signed in.
+2. Reuse the same link → "Potwierdź" → `link_invalid` → resend → new link works.
 3. Sign in before confirming → `email_not_confirmed` → resend.
 4. Anonymous `/dashboard?set=x` → sign in → `/dashboard?set=x`.
 5. Check the Gmail sender's "Sent" folder and the recipient's spam folder once.
@@ -411,8 +413,8 @@ No database migrations. Existing accounts (admin and smoke users A/B) are alread
 - [ ] 4.2 Workers Builds deploy succeeds and the new version ID is recorded
 - [ ] 4.3 Production smoke (existing-account mode) passes on the new version
 - [ ] 4.4 Supabase SMTP, template, confirm-email, OTP expiry and sign-up settings are applied in the listed order
-- [ ] 4.5 A sign-up with a real inbox outside the Supabase team receives the Polish email from the Gmail sender, and its link opens `/dashboard` signed in
-- [ ] 4.6 Opening the same link again shows the `link_invalid` message, and "Wyślij link ponownie" delivers a new working link
+- [ ] 4.5 A sign-up with a real inbox outside the Supabase team receives the Polish email from the Gmail sender, and its link opens the confirmation page, whose "Potwierdź" button lands on `/dashboard` signed in
+- [ ] 4.6 Opening the same link again and pressing "Potwierdź" shows the `link_invalid` message, and "Wyślij link ponownie" delivers a new working link
 - [ ] 4.7 Signing in with a second, unconfirmed account shows the `email_not_confirmed` message on the "Sprawdź skrzynkę" page
 - [ ] 4.8 In production, anonymous `/dashboard?set=x` → sign in → lands on `/dashboard?set=x`; sign-out lands on the sign-in page
 - [ ] 4.9 `deployment-plan.md` reflects open sign-up, the SMTP setup, the void follow-up and the rollback constraint
