@@ -1,6 +1,11 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import SignUpForm from "@/components/auth/SignUpForm";
+import { DEFAULT_AFTER_SIGNIN } from "@/lib/redirect";
+
+if (Astro.locals.user) {
+  return Astro.redirect(DEFAULT_AFTER_SIGNIN);
+}
 
 const error = Astro.url.searchParams.get("error");
 ---

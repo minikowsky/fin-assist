@@ -6,6 +6,7 @@
 // To sign in with existing accounts instead (production-safe), set all four variables: SMOKE_EMAIL and
 // SMOKE_PASSWORD for user A, SMOKE_EMAIL_B and SMOKE_PASSWORD_B for user B. If only some are set, it exits 1
 // before sending any request, so the isolation steps can't be skipped silently.
+// A step's `location` must equal the Location header exactly; `locationPrefix` only has to start it.
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4321";
 const CREDENTIAL_VARS = ["SMOKE_EMAIL", "SMOKE_PASSWORD", "SMOKE_EMAIL_B", "SMOKE_PASSWORD_B"];
@@ -92,12 +93,12 @@ function signInSteps(label, user) {
     [
       `${label}: signin rejects wrong password`,
       () => user.request("/api/auth/signin", { method: "POST", form: { email: user.email, password: "wrong" } }),
-      { status: 302, location: "/auth/signin?error=" },
+      { status: 302, locationPrefix: "/auth/signin?error=" },
     ],
     [
       `${label}: signin accepts correct password`,
       () => user.request("/api/auth/signin", { method: "POST", form: { email: user.email, password: user.password } }),
-      { status: 302, location: "/" },
+      { status: 302, location: "/dashboard" },
     ],
     [
       `${label}: dashboard renders for signed-in user`,
@@ -112,20 +113,73 @@ function signOutSteps(label, user) {
     [
       `${label}: signout clears session`,
       () => user.request("/api/auth/signout", { method: "POST" }),
-      { status: 302, location: "/" },
+      { status: 302, location: "/auth/signin" },
     ],
     [
       `${label}: dashboard redirects after signout`,
       () => user.request("/dashboard"),
-      { status: 302, location: "/auth/signin" },
+      { status: 302, location: "/auth/signin?next=%2Fdashboard" },
+    ],
+  ];
+}
+
+// Sign-in returns to the page the user asked for, but only to a same-site path (src/lib/redirect.ts).
+const requestedPage = `/dashboard?set=${runId}`;
+// Each would leave the site if followed as written; a browser reads `\` as `/` and drops tabs.
+const UNSAFE_NEXT = [
+  "//evil.example",
+  "https://evil.example",
+  "/\\evil.example",
+  "/\t/evil.example",
+  "/.//evil.example",
+  "/%2e//evil.example",
+  "/x/..//evil.example",
+  "",
+];
+
+// The last two steps rely on the sign-ins before them. The helper's non-string case is the sign-in without
+// `next` in signInSteps (the form field is then null).
+function returnToRequestedPageSteps(label, user) {
+  const signInWithNext = (next) => () =>
+    user.request("/api/auth/signin", { method: "POST", form: { email: user.email, password: user.password, next } });
+  return [
+    [
+      `${label}: signin returns to the requested page`,
+      signInWithNext(requestedPage),
+      { status: 302, location: requestedPage },
+    ],
+    ...UNSAFE_NEXT.map((next) => [
+      `${label}: signin ignores unsafe next ${JSON.stringify(next)}`,
+      signInWithNext(next),
+      { status: 302, location: "/dashboard" },
+    ]),
+    [
+      `${label}: signin page sends a signed-in user to next`,
+      () => user.request(`/auth/signin?next=%2Fdashboard%3Fset%3D${runId}`),
+      { status: 302, location: requestedPage },
+    ],
+    [
+      `${label}: signup page sends a signed-in user to the dashboard`,
+      () => user.request("/auth/signup"),
+      { status: 302, location: "/dashboard" },
     ],
   ];
 }
 
 const steps = [
-  ["home renders", () => A.request("/"), { status: 200 }],
-  ["dashboard redirects anonymous user", () => A.request("/dashboard"), { status: 302, location: "/auth/signin" }],
+  ["home redirects to dashboard", () => A.request("/"), { status: 302, location: "/dashboard" }],
+  [
+    "dashboard redirects anonymous user",
+    () => A.request("/dashboard"),
+    { status: 302, location: "/auth/signin?next=%2Fdashboard" },
+  ],
+  [
+    "dashboard redirect keeps the requested query",
+    () => A.request(requestedPage),
+    { status: 302, location: `/auth/signin?next=%2Fdashboard%3Fset%3D${runId}` },
+  ],
   ...signInSteps("A", A),
+  ...returnToRequestedPageSteps("A", A),
   ...signInSteps("B", B),
 
   // ---- Cross-user isolation steps ----
@@ -160,13 +214,15 @@ for (const [name, run, expected] of steps) {
   const leaked = (expected.bodyExcludes ?? []).filter((text) => bodyMentions(actual.body, text));
   const ok =
     actual.status === expected.status &&
-    (expected.location === undefined || actual.location.startsWith(expected.location)) &&
+    (expected.location === undefined || actual.location === expected.location) &&
+    (expected.locationPrefix === undefined || actual.location.startsWith(expected.locationPrefix)) &&
     missing.length === 0 &&
     leaked.length === 0;
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}  -> ${actual.status} ${actual.location}`);
   if (!ok) {
     failed++;
-    console.log(`      expected ${expected.status} ${expected.location ?? ""}`);
+    const expectedLocation = expected.location ?? (expected.locationPrefix ? `${expected.locationPrefix}...` : "");
+    console.log(`      expected ${expected.status} ${expectedLocation}`);
     if (missing.length) console.log(`      body is missing: ${missing.join(", ")}`);
     if (leaked.length) console.log(`      body must not contain: ${leaked.join(", ")}`);
   }

@@ -1,8 +1,15 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import SignInForm from "@/components/auth/SignInForm";
+import { safeNextPath } from "@/lib/redirect";
 
 const error = Astro.url.searchParams.get("error");
+// Passed through as-is; the sign-in endpoint validates it.
+const next = Astro.url.searchParams.get("next");
+
+if (Astro.locals.user) {
+  return Astro.redirect(safeNextPath(next));
+}
 ---
 
 <Layout title="Sign in">
@@ -11,7 +18,7 @@ const error = Astro.url.searchParams.get("error");
       <h1 class="mb-6 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-center text-2xl font-bold text-transparent">
         Sign in
       </h1>
-      <SignInForm serverError={error} client:load />
+      <SignInForm serverError={error} next={next} client:load />
       <p class="mt-4 text-center text-sm text-blue-100/60">
         Don't have an account?{" "}
         <a href="/auth/signup" class="text-purple-300 hover:underline">

@@ -1,8 +1,4 @@
 ---
-import Welcome from "@/components/Welcome.astro";
-import Layout from "@/layouts/Layout.astro";
+// No public landing page: the middleware sends anonymous users on to sign-in.
+return Astro.redirect("/dashboard");
 ---
-
-<Layout>
-  <Welcome />
-</Layout>
