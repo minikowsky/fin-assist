@@ -368,13 +368,13 @@ No database migrations. Existing accounts (admin and smoke users A/B) are alread
 
 #### Automated
 
-- [x] 1.1 `npx astro sync && npm run lint && npx astro check` report no errors
-- [x] 1.2 `npm run build` succeeds
-- [x] 1.3 Smoke passes against local Supabase + `npm run preview`, including the new redirect and rejected-`next` steps
+- [x] 1.1 `npx astro sync && npm run lint && npx astro check` report no errors — d8da04d
+- [x] 1.2 `npm run build` succeeds — d8da04d
+- [x] 1.3 Smoke passes against local Supabase + `npm run preview`, including the new redirect and rejected-`next` steps — d8da04d
 
 #### Manual
 
-- [x] 1.4 In a browser, anonymous `/dashboard?set=x` → sign in → address bar shows `/dashboard?set=x`; `/` goes to sign-in when signed out and to the dashboard when signed in; sign-out lands on the sign-in page
+- [x] 1.4 In a browser, anonymous `/dashboard?set=x` → sign in → address bar shows `/dashboard?set=x`; `/` goes to sign-in when signed out and to the dashboard when signed in; sign-out lands on the sign-in page — d8da04d
 
 ### Phase 2: Polish auth UI and error codes
 

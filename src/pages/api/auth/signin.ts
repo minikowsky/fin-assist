@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { createClient } from "@/lib/supabase";
-import { safeNextPath } from "@/lib/redirect";
+import { MAX_NEXT_LENGTH, safeNextPath } from "@/lib/redirect";
 
 export const POST: APIRoute = async (context) => {
   const form = await context.request.formData();
@@ -8,7 +8,8 @@ export const POST: APIRoute = async (context) => {
   const password = form.get("password") as string;
   const next = form.get("next");
   // Keep the requested page across a failed attempt; it is validated again when sign-in succeeds.
-  const nextQuery = typeof next === "string" && next ? `&next=${encodeURIComponent(next)}` : "";
+  const nextQuery =
+    typeof next === "string" && next && next.length <= MAX_NEXT_LENGTH ? `&next=${encodeURIComponent(next)}` : "";
 
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) {
