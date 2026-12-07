@@ -380,14 +380,14 @@ No database migrations. Existing accounts (admin and smoke users A/B) are alread
 
 #### Automated
 
-- [ ] 2.1 `npx astro sync && npm run lint && npx astro check` report no errors
-- [ ] 2.2 `npm run build` succeeds
-- [ ] 2.3 Smoke passes locally, including the `lang="pl"`, error-code and injected-text steps
+- [x] 2.1 `npx astro sync && npm run lint && npx astro check` report no errors
+- [x] 2.2 `npm run build` succeeds
+- [x] 2.3 Smoke passes locally, including the `lang="pl"`, error-code and injected-text steps
 
 #### Manual
 
-- [ ] 2.4 Sign-in, sign-up, "Sprawdź skrzynkę" and dashboard read fully in Polish, including client-side validation messages and the password hint for 1, 3 and 5 missing characters
-- [ ] 2.5 A sign-in with a wrong password and a sign-up with an existing address show the Polish messages from the table
+- [x] 2.4 Sign-in, sign-up, "Sprawdź skrzynkę" and dashboard read fully in Polish, including client-side validation messages and the password hint for 1, 3 and 5 missing characters
+- [x] 2.5 A sign-in with a wrong password and a sign-up with an existing address show the Polish messages from the table
 
 ### Phase 3: Email confirmation and resend
 

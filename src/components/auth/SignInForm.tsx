@@ -20,12 +20,12 @@ export default function SignInForm({ serverError, next }: Props) {
   function validate() {
     const nextErrors: typeof errors = {};
     if (!email.trim()) {
-      nextErrors.email = "Email is required";
+      nextErrors.email = "Podaj adres e-mail";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      nextErrors.email = "Enter a valid email address";
+      nextErrors.email = "Wpisz poprawny adres e-mail";
     }
     if (!password) {
-      nextErrors.password = "Password is required";
+      nextErrors.password = "Podaj hasło";
     }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -48,27 +48,27 @@ export default function SignInForm({ serverError, next }: Props) {
       <FormField
         id="email"
         type="email"
-        label="Email"
+        label="E-mail"
         value={email}
         onChange={(v) => {
           setEmail(v);
           clearError("email");
         }}
-        placeholder="you@example.com"
+        placeholder="jan@example.com"
         error={errors.email}
         icon={<Mail className="size-4" />}
       />
 
       <FormField
         id="password"
-        label="Password"
+        label="Hasło"
         type={showPassword ? "text" : "password"}
         value={password}
         onChange={(v) => {
           setPassword(v);
           clearError("password");
         }}
-        placeholder="Your password"
+        placeholder="Twoje hasło"
         error={errors.password}
         icon={<Lock className="size-4" />}
         endContent={
@@ -83,8 +83,8 @@ export default function SignInForm({ serverError, next }: Props) {
 
       <ServerError message={serverError} />
 
-      <SubmitButton pendingText="Signing in..." icon={<LogIn className="size-4" />}>
-        Sign in
+      <SubmitButton pendingText="Logowanie…" icon={<LogIn className="size-4" />}>
+        Zaloguj się
       </SubmitButton>
     </form>
   );

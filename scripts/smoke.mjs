@@ -67,15 +67,19 @@ const B = existingAccount
   ? createSession(process.env.SMOKE_EMAIL_B, process.env.SMOKE_PASSWORD_B)
   : createSession(`smoke-${runId}-b@example.com`, signupPassword);
 
-// Astro HTML-escapes rendered text and Supabase may lowercase emails, so match the escaped form case-insensitively.
+// A value shows up as written in markup (`lang="pl"`) and HTML-escaped in rendered text, and Supabase may lowercase
+// emails, so match either form case-insensitively. bodyExcludes therefore rejects both forms.
 const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" };
 function bodyMentions(body, text) {
   const escaped = text.replace(/[&<>'"]/g, (c) => HTML_ESCAPES[c]);
-  return body.toLowerCase().includes(escaped.toLowerCase());
+  const haystack = body.toLowerCase();
+  return [text, escaped].some((form) => haystack.includes(form.toLowerCase()));
 }
 
-// Signs the user in (signing up first in signup mode) and leaves the session signed in.
-function signInSteps(label, user) {
+// Signs the user in (signing up first in signup mode) and leaves the session signed in. `wrongPassword.next`, if
+// given, rides along on the rejected attempt and `wrongPassword.location` is the error redirect that keeps it.
+function signInSteps(label, user, wrongPassword = {}) {
+  const { next, location = "/auth/signin?error=invalid_credentials" } = wrongPassword;
   return [
     ...(existingAccount
       ? []
@@ -91,9 +95,13 @@ function signInSteps(label, user) {
           ],
         ]),
     [
-      `${label}: signin rejects wrong password`,
-      () => user.request("/api/auth/signin", { method: "POST", form: { email: user.email, password: "wrong" } }),
-      { status: 302, locationPrefix: "/auth/signin?error=" },
+      `${label}: signin rejects wrong password${next === undefined ? "" : " and keeps next"}`,
+      () =>
+        user.request("/api/auth/signin", {
+          method: "POST",
+          form: { email: user.email, password: "wrong", ...(next === undefined ? {} : { next }) },
+        }),
+      { status: 302, location },
     ],
     [
       `${label}: signin accepts correct password`,
@@ -178,7 +186,21 @@ const steps = [
     () => A.request(requestedPage),
     { status: 302, location: `/auth/signin?next=%2Fdashboard%3Fset%3D${runId}` },
   ],
-  ...signInSteps("A", A),
+  [
+    "signin page is in Polish",
+    () => A.request("/auth/signin"),
+    { status: 200, bodyIncludes: ['lang="pl"', "Zaloguj się"] },
+  ],
+  // Pages show a fixed message per error code and never echo the `error` parameter.
+  [
+    "signin page shows a fixed message for an unknown error code",
+    () => A.request(`/auth/signin?error=smoke-${runId}-injected`),
+    { status: 200, bodyIncludes: ["Coś poszło nie tak"], bodyExcludes: [`smoke-${runId}-injected`] },
+  ],
+  ...signInSteps("A", A, {
+    next: requestedPage,
+    location: `/auth/signin?error=invalid_credentials&next=%2Fdashboard%3Fset%3D${runId}`,
+  }),
   ...returnToRequestedPageSteps("A", A),
   ...signInSteps("B", B),
 
