@@ -4,16 +4,7 @@ import { FormField } from "@/components/auth/FormField";
 import { PasswordToggle } from "@/components/auth/PasswordToggle";
 import { SubmitButton } from "@/components/auth/SubmitButton";
 import { ServerError } from "@/components/auth/ServerError";
-
-const MIN_PASSWORD_LENGTH = 6;
-
-// Polish plural of "znak": 1 znak, 2–4 znaki (but 12–14 znaków), otherwise znaków.
-function charactersWord(count: number) {
-  if (count === 1) return "znak";
-  const lastDigit = count % 10;
-  const lastTwoDigits = count % 100;
-  return lastDigit >= 2 && lastDigit <= 4 && (lastTwoDigits < 12 || lastTwoDigits > 14) ? "znaki" : "znaków";
-}
+import { MIN_PASSWORD_LENGTH, charactersWord } from "@/lib/auth-errors";
 
 interface Props {
   serverError?: string | null;

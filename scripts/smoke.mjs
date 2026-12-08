@@ -197,6 +197,21 @@ const steps = [
     () => A.request(`/auth/signin?error=smoke-${runId}-injected`),
     { status: 200, bodyIncludes: ["Coś poszło nie tak"], bodyExcludes: [`smoke-${runId}-injected`] },
   ],
+  // Malformed input is rejected by zod before any Supabase call, so these steps spend no auth rate-limit budget.
+  [
+    "signin rejects malformed input",
+    () => A.request("/api/auth/signin", { method: "POST", form: { email: "not-an-email", password: "x" } }),
+    { status: 302, location: "/auth/signin?error=invalid_input" },
+  ],
+  [
+    "signup rejects a too-short password",
+    () =>
+      A.request("/api/auth/signup", {
+        method: "POST",
+        form: { email: `smoke-${runId}-short@example.com`, password: "12345" },
+      }),
+    { status: 302, location: "/auth/signup?error=invalid_input" },
+  ],
   ...signInSteps("A", A, {
     next: requestedPage,
     location: `/auth/signin?error=invalid_credentials&next=%2Fdashboard%3Fset%3D${runId}`,

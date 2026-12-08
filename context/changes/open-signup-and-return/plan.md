@@ -221,7 +221,7 @@ Add the route the confirmation email links to, the resend form for expired or lo
 
 **Intent**: Let a user whose link expired, was used, or never arrived request a new one without revealing whether the address has an account.
 
-**Contract**: `POST /api/auth/resend` with `{ email }` (zod email) → `supabase.auth.resend({ type: "signup", email })`. Success → 302 `/auth/confirm-email?resent=1`; validation failure → `?error=invalid_input`; Supabase error → `?error=<code>` via `toAuthErrorCode`. The page shows the error message when `error` is set, a "Wysłaliśmy nowy link, jeśli konto czeka na potwierdzenie." note when `resent=1`, and always the email field + "Wyślij link ponownie" button. The DEV auto-confirm variant stays, translated.
+**Contract**: `POST /api/auth/resend` with `{ email }` (zod email) → `supabase.auth.resend({ type: "signup", email })`. Success → 302 `/auth/confirm-email?resent=1`; validation failure → `?error=invalid_input`; Supabase error → `?error=<code>` via `toAuthErrorCode`. The page shows the error message when `error` is set, a "Wysłaliśmy nowy link, jeśli konto czeka na potwierdzenie." note when `resent=1`, and always the email field + "Wyślij link ponownie" button. The page also always shows "Jeśli masz już konto z tym adresem, po prostu się zaloguj." (with confirmations on, signing up again with a confirmed address returns no error; see `reviews/impl-review-phase-2.md` F1). The DEV auto-confirm variant stays, translated. When `error` is set, the page shows neither the "Wysłaliśmy link…" description nor the DEV success variant, since no link was just sent (F2).
 
 #### 3. Polish confirmation template
 
@@ -319,6 +319,7 @@ Ship the code, then switch production Supabase to custom SMTP, the Polish templa
 - Signing in with a second, unconfirmed account shows the `email_not_confirmed` message on the "Sprawdź skrzynkę" page
 - In production, anonymous `/dashboard?set=x` → sign in → lands on `/dashboard?set=x`; sign-out lands on the sign-in page
 - `deployment-plan.md` reflects open sign-up, the SMTP setup, the void follow-up and the rollback constraint
+- Signing up again with an already-confirmed address in production lands on "Sprawdź skrzynkę" showing the "Jeśli masz już konto…" line; record whether an email arrives
 
 **Implementation Note**: This phase is mostly 👤. Pause after the merge and after the Supabase settings for the human to confirm each step.
 
@@ -380,14 +381,14 @@ No database migrations. Existing accounts (admin and smoke users A/B) are alread
 
 #### Automated
 
-- [x] 2.1 `npx astro sync && npm run lint && npx astro check` report no errors
-- [x] 2.2 `npm run build` succeeds
-- [x] 2.3 Smoke passes locally, including the `lang="pl"`, error-code and injected-text steps
+- [x] 2.1 `npx astro sync && npm run lint && npx astro check` report no errors — 3a62ae8
+- [x] 2.2 `npm run build` succeeds — 3a62ae8
+- [x] 2.3 Smoke passes locally, including the `lang="pl"`, error-code and injected-text steps — 3a62ae8
 
 #### Manual
 
-- [x] 2.4 Sign-in, sign-up, "Sprawdź skrzynkę" and dashboard read fully in Polish, including client-side validation messages and the password hint for 1, 3 and 5 missing characters
-- [x] 2.5 A sign-in with a wrong password and a sign-up with an existing address show the Polish messages from the table
+- [x] 2.4 Sign-in, sign-up, "Sprawdź skrzynkę" and dashboard read fully in Polish, including client-side validation messages and the password hint for 1, 3 and 5 missing characters — 3a62ae8
+- [x] 2.5 A sign-in with a wrong password and a sign-up with an existing address show the Polish messages from the table — 3a62ae8
 
 ### Phase 3: Email confirmation and resend
 
@@ -418,3 +419,4 @@ No database migrations. Existing accounts (admin and smoke users A/B) are alread
 - [ ] 4.7 Signing in with a second, unconfirmed account shows the `email_not_confirmed` message on the "Sprawdź skrzynkę" page
 - [ ] 4.8 In production, anonymous `/dashboard?set=x` → sign in → lands on `/dashboard?set=x`; sign-out lands on the sign-in page
 - [ ] 4.9 `deployment-plan.md` reflects open sign-up, the SMTP setup, the void follow-up and the rollback constraint
+- [ ] 4.10 Signing up again with an already-confirmed address in production lands on "Sprawdź skrzynkę" showing the "Jeśli masz już konto…" line; record whether an email arrives

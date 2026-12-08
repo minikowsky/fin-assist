@@ -1,10 +1,21 @@
+// Same as Supabase's `minimum_password_length` (supabase/config.toml locally, the dashboard in production).
+export const MIN_PASSWORD_LENGTH = 6;
+
+// Polish plural of "znak": 1 znak, 2–4 znaki (but 12–14 znaków), otherwise znaków.
+export function charactersWord(count: number) {
+  if (count === 1) return "znak";
+  const lastDigit = count % 10;
+  const lastTwoDigits = count % 100;
+  return lastDigit >= 2 && lastDigit <= 4 && (lastTwoDigits < 12 || lastTwoDigits > 14) ? "znaki" : "znaków";
+}
+
 // Auth redirects carry only these app-level codes; pages show the fixed Polish message for a code,
 // never text taken from the URL or from Supabase.
 const AUTH_ERROR_MESSAGES = {
   invalid_credentials: "Nieprawidłowy e-mail lub hasło.",
   email_not_confirmed: "Adres e-mail nie został jeszcze potwierdzony. Wyślij link ponownie poniżej.",
   user_already_exists: "Konto z tym adresem już istnieje. Zaloguj się.",
-  weak_password: "Hasło jest za słabe — użyj co najmniej 6 znaków.",
+  weak_password: `Hasło jest za słabe — użyj co najmniej ${MIN_PASSWORD_LENGTH} ${charactersWord(MIN_PASSWORD_LENGTH)}.`,
   invalid_input: "Sprawdź wpisane dane.",
   rate_limited: "Za dużo prób. Odczekaj chwilę i spróbuj ponownie.",
   signup_disabled: "Rejestracja jest chwilowo wyłączona.",

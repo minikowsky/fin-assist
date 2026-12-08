@@ -1,12 +1,9 @@
 import type { APIRoute } from "astro";
 import { z } from "astro/zod";
 import { createClient } from "@/lib/supabase";
-import { toAuthErrorCode, type AuthErrorCode } from "@/lib/auth-errors";
+import { MIN_PASSWORD_LENGTH, toAuthErrorCode, type AuthErrorCode } from "@/lib/auth-errors";
 
 export const prerender = false;
-
-// Same minimum as SignUpForm and Supabase's `minimum_password_length` (supabase/config.toml).
-const MIN_PASSWORD_LENGTH = 6;
 
 const SignUpSchema = z.object({
   email: z.email(),
