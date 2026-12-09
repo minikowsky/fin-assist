@@ -1,7 +1,7 @@
 ---
 change_id: open-signup-and-return
 title: Open sign-up in production and return to the requested page after login
-status: impl_reviewed
+status: implemented
 created: 2026-12-01
 updated: 2026-12-09
 archived_at: null

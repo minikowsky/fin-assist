@@ -407,16 +407,16 @@ No database migrations. Existing accounts (admin and smoke users A/B) are alread
 
 #### Automated
 
-- [x] 4.1 PR checks `ci` and `smoke` are green
+- [x] 4.1 PR checks `ci` and `smoke` are green — db5ff2c
 
 #### Manual
 
-- [x] 4.2 Workers Builds deploy succeeds and the new version ID is recorded
-- [x] 4.3 Production smoke (existing-account mode) passes on the new version
-- [x] 4.4 Supabase SMTP, template, confirm-email, OTP expiry and sign-up settings are applied in the listed order
-- [x] 4.5 A sign-up with a real inbox outside the Supabase team receives the Polish email from the Gmail sender, and its link opens the confirmation page, whose "Potwierdź" button lands on `/dashboard` signed in
-- [x] 4.6 Opening the same link again and pressing "Potwierdź" shows the `link_invalid` message, and "Wyślij link ponownie" delivers a new working link
-- [x] 4.7 Signing in with a second, unconfirmed account shows the `email_not_confirmed` message on the "Sprawdź skrzynkę" page
-- [x] 4.8 In production, anonymous `/dashboard?set=x` → sign in → lands on `/dashboard?set=x`; sign-out lands on the sign-in page
-- [x] 4.9 `deployment-plan.md` reflects open sign-up, the SMTP setup, the void follow-up and the rollback constraint
-- [x] 4.10 Signing up again with an already-confirmed address in production lands on "Sprawdź skrzynkę" showing the "Jeśli masz już konto…" line; record whether an email arrives
+- [x] 4.2 Workers Builds deploy succeeds and the new version ID is recorded — db5ff2c
+- [x] 4.3 Production smoke (existing-account mode) passes on the new version — db5ff2c
+- [x] 4.4 Supabase SMTP, template, confirm-email, OTP expiry and sign-up settings are applied in the listed order — db5ff2c
+- [x] 4.5 A sign-up with a real inbox outside the Supabase team receives the Polish email from the Gmail sender, and its link opens the confirmation page, whose "Potwierdź" button lands on `/dashboard` signed in — db5ff2c
+- [x] 4.6 Opening the same link again and pressing "Potwierdź" shows the `link_invalid` message, and "Wyślij link ponownie" delivers a new working link — db5ff2c
+- [x] 4.7 Signing in with a second, unconfirmed account shows the `email_not_confirmed` message on the "Sprawdź skrzynkę" page — db5ff2c
+- [x] 4.8 In production, anonymous `/dashboard?set=x` → sign in → lands on `/dashboard?set=x`; sign-out lands on the sign-in page — db5ff2c
+- [x] 4.9 `deployment-plan.md` reflects open sign-up, the SMTP setup, the void follow-up and the rollback constraint — db5ff2c
+- [x] 4.10 Signing up again with an already-confirmed address in production lands on "Sprawdź skrzynkę" showing the "Jeśli masz już konto…" line; record whether an email arrives — db5ff2c
