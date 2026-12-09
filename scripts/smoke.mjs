@@ -220,6 +220,13 @@ const steps = [
     () => A.request("/api/auth/resend", { method: "POST", form: { email: "not-an-email" } }),
     { status: 302, location: "/auth/confirm-email?error=invalid_input" },
   ],
+  // Supabase answers 200 for an address with no account before any mail or email-limit check, so this reaches the
+  // real resend call in both modes without sending mail.
+  [
+    "resend accepts an unknown address",
+    () => A.request("/api/auth/resend", { method: "POST", form: { email: `smoke-${runId}-nobody@example.com` } }),
+    { status: 302, location: "/auth/confirm-email?resent=1" },
+  ],
   // The email link only renders a form; the token is spent by the POST (one Supabase verifyOtp, no sign-in), so
   // these steps send no mail and work in both modes.
   [

@@ -394,14 +394,14 @@ No database migrations. Existing accounts (admin and smoke users A/B) are alread
 
 #### Automated
 
-- [x] 3.1 `npx astro sync && npm run lint && npx astro check` report no errors
-- [x] 3.2 `npm run build` succeeds
-- [x] 3.3 Local Supabase starts with the template wired in `config.toml`, and smoke passes including the confirm and resend steps
-- [x] 3.4 `npm run test:db` passes
+- [x] 3.1 `npx astro sync && npm run lint && npx astro check` report no errors — 24421f5
+- [x] 3.2 `npm run build` succeeds — 24421f5
+- [x] 3.3 Local Supabase starts with the template wired in `config.toml`, and smoke passes including the confirm and resend steps — 24421f5
+- [x] 3.4 `npm run test:db` passes — 24421f5
 
 #### Manual
 
-- [x] 3.5 `supabase/templates/confirmation.html` opened in a browser reads well in Polish and the link markup matches the contract
+- [x] 3.5 `supabase/templates/confirmation.html` opened in a browser reads well in Polish and the link markup matches the contract — 24421f5
 
 ### Phase 4: Production rollout
 
