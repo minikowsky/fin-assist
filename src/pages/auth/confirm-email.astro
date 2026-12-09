@@ -1,20 +1,29 @@
 ---
 import Layout from "@/layouts/Layout.astro";
+import { authErrorMessage } from "@/lib/auth-errors";
 
-const isAutoConfirmed = import.meta.env.DEV;
+const errorMessage = authErrorMessage(Astro.url.searchParams.get("error"));
+const resent = Astro.url.searchParams.get("resent") === "1";
+// The success copy fits only the visit right after sign-up. A sign-in before confirmation or a bad link lands here
+// with an error (nothing was just sent), and a resend with its own conditional note in place of that copy.
+const afterSignUp = !errorMessage && !resent;
+// Local Supabase confirms sign-ups at once (enable_confirmations = false), so `npm run dev` shows the success variant.
+const isAutoConfirmed = import.meta.env.DEV && afterSignUp;
 
 const content = isAutoConfirmed
   ? {
       emoji: "✅",
-      heading: "Registration successful",
-      description: "Your account has been created. You can now sign in.",
-      linkText: "Go to sign in",
+      heading: "Konto utworzone",
+      description: "Konto zostało utworzone. Możesz się teraz zalogować.",
+      linkText: "Przejdź do logowania",
     }
   : {
       emoji: "📧",
-      heading: "Check your email",
-      description: "We've sent a confirmation link to your email address. Click it to activate your account.",
-      linkText: "Back to sign in",
+      heading: "Sprawdź skrzynkę",
+      description: afterSignUp
+        ? "Wysłaliśmy link potwierdzający na podany adres e-mail. Kliknij go, aby aktywować konto."
+        : null,
+      linkText: "Wróć do logowania",
     };
 ---
 
@@ -25,7 +34,45 @@ const content = isAutoConfirmed
       <h1 class="mb-3 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-2xl font-bold text-transparent">
         {content.heading}
       </h1>
-      <p class="mb-6 text-blue-100/80">{content.description}</p>
+      {errorMessage && (
+        <p class="mb-4 rounded-lg border border-red-500/30 bg-red-900/30 px-3 py-2 text-sm text-red-300">
+          {errorMessage}
+        </p>
+      )}
+      {resent && (
+        <p class="mb-4 rounded-lg border border-green-500/30 bg-green-900/30 px-3 py-2 text-sm text-green-300">
+          Wysłaliśmy nowy link, jeśli konto czeka na potwierdzenie.
+        </p>
+      )}
+      {content.description && <p class="mb-4 text-blue-100/80">{content.description}</p>}
+      {/* With confirmations on, signing up again with a confirmed address returns no error and lands here too. */}
+      {/* Prettier would move the period onto its own line, and Astro would render that line break as a space. */}
+      {/* prettier-ignore */}
+      <p class="mb-6 text-sm text-blue-100/60">
+        Jeśli masz już konto z tym adresem, po prostu <a href="/auth/signin" class="text-purple-300 hover:underline">się zaloguj</a>.
+      </p>
+      <form method="POST" action="/api/auth/resend" class="mb-6 space-y-3 border-t border-white/10 pt-6 text-left">
+        <div>
+          <label for="email" class="mb-1 block text-sm text-blue-100/80">
+            E-mail
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder="jan@example.com"
+            class="w-full rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-white placeholder-white/40 transition-colors focus:ring-2 focus:ring-purple-400 focus:outline-none"
+          />
+        </div>
+        <button
+          type="submit"
+          class="w-full rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-500"
+        >
+          Wyślij link ponownie
+        </button>
+      </form>
       <a href="/auth/signin" class="text-sm text-purple-300 hover:underline">
         {content.linkText}
       </a>
