@@ -235,6 +235,13 @@ otp_expiry = 3600
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
 
+# Confirm-signup email: the source of truth for production too. Production never reads this file (no
+# `supabase config push`): paste the subject and the body into the dashboard by hand (Authentication → Emails →
+# Templates → Confirm signup). Locally it is unused while enable_confirmations = false.
+[auth.email.template.confirmation]
+subject = "Potwierdź adres e-mail w fin-assist"
+content_path = "./supabase/templates/confirmation.html"
+
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
 # enabled = true

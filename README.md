@@ -140,14 +140,17 @@ Users can then sign in immediately after sign-up without clicking a confirmation
 
 ### Auth routes
 
-| Route                 | Description                                                             |
-| --------------------- | ----------------------------------------------------------------------- |
-| `/auth/signin`        | Email/password sign-in form                                             |
-| `/auth/signup`        | Email/password sign-up form                                             |
-| `/auth/confirm-email` | Post-signup "check your inbox" page                                     |
-| `/dashboard`          | Example protected page (redirects to `/auth/signin` if unauthenticated) |
+| Route                 | Description                                                                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/auth/signin`        | Email/password sign-in form; `?next=<path>` is where sign-in returns to                                                                                     |
+| `/auth/signup`        | Email/password sign-up form                                                                                                                                 |
+| `/auth/confirm`       | Target of the confirmation email link; its "Potwierdź" button POSTs the token to `/api/auth/confirm`, which signs the user in and redirects to `/dashboard` |
+| `/auth/confirm-email` | Post-signup "check your inbox" page; shows confirmation errors and the resend form (POSTs to `/api/auth/resend`)                                            |
+| `/dashboard`          | Example protected page (redirects to `/auth/signin?next=…` if unauthenticated)                                                                              |
 
-Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication.
+Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication. An anonymous visit redirects to `/auth/signin?next=<path + query>`; after sign-in the user returns there if `safeNextPath()` in `src/lib/redirect.ts` accepts it as a same-site path, otherwise to `/dashboard`.
+
+The confirmation link only opens a page, and the token is verified when the user presses the button, so mail scanners that prefetch links can't use it up. The email template's source of truth is `supabase/templates/confirmation.html` (body) and its subject in `supabase/config.toml` (`[auth.email.template.confirmation]`). Local Supabase reads both; production doesn't, so paste them into the dashboard (Authentication → Emails → Templates → Confirm signup) by hand.
 
 ## Deployment
 

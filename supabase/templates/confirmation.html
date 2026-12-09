@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Potwierdź adres e-mail w fin-assist</title>
+  </head>
+  <body style="margin: 0; padding: 24px; background-color: #f4f4f7; font-family: Arial, Helvetica, sans-serif">
+    <div
+      style="
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 32px;
+        background-color: #ffffff;
+        border-radius: 12px;
+        color: #1f2937;
+        font-size: 16px;
+        line-height: 1.5;
+      "
+    >
+      <h1 style="margin: 0 0 16px; font-size: 22px">Potwierdź adres e-mail</h1>
+      <p style="margin: 0 0 16px">
+        Dziękujemy za założenie konta w fin-assist. Kliknij przycisk poniżej i naciśnij
+        „Potwierdź”. Konto zostanie aktywowane, a Ty od razu zalogujesz się do aplikacji.
+      </p>
+      <p style="margin: 0 0 24px">
+        <a
+          href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email"
+          style="
+            display: inline-block;
+            padding: 12px 24px;
+            background-color: #9333ea;
+            color: #ffffff;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+          "
+          >Potwierdź adres e-mail</a
+        >
+      </p>
+      <p style="margin: 0 0 16px">Link jest ważny przez 24 godziny.</p>
+      <p style="margin: 0 0 16px; font-size: 14px; color: #6b7280">
+        Jeśli przycisk nie działa, skopiuj ten adres do przeglądarki:<br />
+        <span style="word-break: break-all">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email</span>
+      </p>
+      <p style="margin: 0; font-size: 14px; color: #6b7280">
+        Jeśli to nie Ty zakładasz konto w fin-assist, zignoruj tę wiadomość.
+      </p>
+    </div>
+  </body>
+</html>

@@ -145,6 +145,9 @@ const UNSAFE_NEXT = [
   "",
 ];
 
+// Never a real token, so confirming it must fail.
+const bogusTokenHash = `smoke-${runId}-bogus`;
+
 // The last two steps rely on the sign-ins before them. The helper's non-string case is the sign-in without
 // `next` in signInSteps (the form field is then null).
 function returnToRequestedPageSteps(label, user) {
@@ -211,6 +214,33 @@ const steps = [
         form: { email: `smoke-${runId}-short@example.com`, password: "12345" },
       }),
     { status: 302, location: "/auth/signup?error=invalid_input" },
+  ],
+  [
+    "resend rejects malformed input",
+    () => A.request("/api/auth/resend", { method: "POST", form: { email: "not-an-email" } }),
+    { status: 302, location: "/auth/confirm-email?error=invalid_input" },
+  ],
+  // The email link only renders a form; the token is spent by the POST (one Supabase verifyOtp, no sign-in), so
+  // these steps send no mail and work in both modes.
+  [
+    "confirm page renders a form for the token",
+    () => A.request(`/auth/confirm?token_hash=${bogusTokenHash}&type=email`),
+    { status: 200, bodyIncludes: ['action="/api/auth/confirm"', bogusTokenHash] },
+  ],
+  [
+    "confirm rejects an unknown token",
+    () => A.request("/api/auth/confirm", { method: "POST", form: { token_hash: bogusTokenHash, type: "email" } }),
+    { status: 302, location: "/auth/confirm-email?error=link_invalid" },
+  ],
+  [
+    "confirm page without a token redirects to resend",
+    () => A.request("/auth/confirm"),
+    { status: 302, location: "/auth/confirm-email?error=link_invalid" },
+  ],
+  [
+    "confirm-email page has the resend form",
+    () => A.request("/auth/confirm-email"),
+    { status: 200, bodyIncludes: ['action="/api/auth/resend"'] },
   ],
   ...signInSteps("A", A, {
     next: requestedPage,

@@ -1,0 +1,35 @@
+---
+import Layout from "@/layouts/Layout.astro";
+
+// The confirmation email links here. This page makes no Supabase call: only the button's POST spends the one-time
+// token, so mail scanners that prefetch links can't use it up.
+const tokenHash = Astro.url.searchParams.get("token_hash");
+// Passed through as-is; the confirm endpoint validates both fields.
+const type = Astro.url.searchParams.get("type") ?? "";
+
+if (!tokenHash) {
+  return Astro.redirect("/auth/confirm-email?error=link_invalid");
+}
+---
+
+<Layout title="Potwierdź adres e-mail">
+  <div class="bg-cosmic flex min-h-screen items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-white/10 bg-white/10 p-8 text-center text-white backdrop-blur-xl">
+      <div class="mb-4 text-5xl">📧</div>
+      <h1 class="mb-3 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-2xl font-bold text-transparent">
+        Potwierdź adres e-mail
+      </h1>
+      <p class="mb-6 text-blue-100/80">Kliknij przycisk, aby potwierdzić adres i zalogować się.</p>
+      <form method="POST" action="/api/auth/confirm">
+        <input type="hidden" name="token_hash" value={tokenHash} />
+        <input type="hidden" name="type" value={type} />
+        <button
+          type="submit"
+          class="w-full rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-500"
+        >
+          Potwierdź
+        </button>
+      </form>
+    </div>
+  </div>
+</Layout>

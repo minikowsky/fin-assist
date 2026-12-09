@@ -46,9 +46,12 @@ Full server-side rendering (`output: "server"` in astro.config.mjs). All pages a
 ### Auth flow
 
 - `src/lib/supabase.ts` — creates a Supabase SSR client using `@supabase/ssr` with cookie-based sessions. Uses `astro:env/server` for `SUPABASE_URL` and `SUPABASE_KEY` (server-only secrets declared in astro.config.mjs `env.schema`).
-- `src/middleware.ts` — runs on every request, resolves the current user, attaches to `context.locals.user`. Redirects unauthenticated users away from routes listed in `PROTECTED_ROUTES`.
-- API endpoints: `src/pages/api/auth/{signin,signup,signout}.ts`
-- Auth pages: `src/pages/auth/{signin,signup,confirm-email}.astro`
+- `src/middleware.ts` — runs on every request, resolves the current user, attaches to `context.locals.user`. Redirects unauthenticated users away from routes listed in `PROTECTED_ROUTES` to `/auth/signin?next=<path + query>`.
+- `src/lib/redirect.ts` — `safeNextPath()` turns the untrusted `next` value into a same-site path, else `/dashboard`. Every reader of `next` (sign-in page and endpoint) goes through it.
+- API endpoints: `src/pages/api/auth/{signin,signup,signout,confirm,resend}.ts`
+- Auth pages: `src/pages/auth/{signin,signup,confirm,confirm-email}.astro`
+- Email confirmation: the email links to `/auth/confirm?token_hash=…&type=email`, which makes no Supabase call; its "Potwierdź" button POSTs to `/api/auth/confirm` (`verifyOtp`, then `/dashboard`), so mail scanners that prefetch links can't spend the token. Failures land on `/auth/confirm-email`, whose form POSTs to `/api/auth/resend`.
+- Confirmation email template: the source of truth is `supabase/templates/confirmation.html` (body) and its subject in `supabase/config.toml` (`[auth.email.template.confirmation]`). Production doesn't read them: paste both into the dashboard (Authentication → Emails → Templates → Confirm signup) by hand.
 - Protected page example: `src/pages/dashboard.astro`
 
 ## Environment
@@ -80,12 +83,12 @@ Review AI-generated code before merge with the **implementation review chain**:
 
 ### Task Router - Where to start
 
-| Skill | Use it when |
-| --- | --- |
-| **Code review (lesson focus)** | |
+| Skill                          | Use it when                                                                                                                                                                                                                             |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Code review (lesson focus)** |                                                                                                                                                                                                                                         |
 | `/10x-impl-review <change-id>` | You have implemented code and want a structured review before merge. The skill checks plan adherence, scope discipline, safety and quality, architecture, pattern consistency, and success criteria, then presents findings for triage. |
-| **Recurring lesson outcome** | |
-| `/10x-lesson` | A finding reveals a recurring project rule or agent failure pattern. Record it in `context/foundation/lessons.md` instead of treating it as a one-off note. |
+| **Recurring lesson outcome**   |                                                                                                                                                                                                                                         |
+| `/10x-lesson`                  | A finding reveals a recurring project rule or agent failure pattern. Record it in `context/foundation/lessons.md` instead of treating it as a one-off note.                                                                             |
 
 ### Triage discipline
 
