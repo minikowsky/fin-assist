@@ -3,7 +3,7 @@ project: fin-assist
 version: 1
 status: draft
 created: 2026-11-02
-updated: 2026-12-07
+updated: 2026-12-09
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -42,7 +42,7 @@ Categorizing expenses by hand costs the user and their family about an hour a mo
 | ID   | Issue | Change ID                   | Outcome (user can …)                                                                      | Prerequisites | PRD refs                                | Status   |
 | ---- | ----- | --------------------------- | ----------------------------------------------------------------------------------------- | ------------- | --------------------------------------- | -------- |
 | F-01 | #1    | user-data-isolation         | (foundation) migrations reach production safely; a two-user isolation check exists      | —             | Success Criteria §Guardrails, Access Control §Visibility | done |
-| S-01 | #2    | open-signup-and-return      | sign up in production, confirm email, log in back to the requested page, log out          | —             | FR-001, FR-002, FR-003, Access Control, NFR (Polish UI) | in-progress |
+| S-01 | #2    | open-signup-and-return      | sign up in production, confirm email, log in back to the requested page, log out          | —             | FR-001, FR-002, FR-003, Access Control, NFR (Polish UI) | done |
 | S-02 | #3    | csv-import-review           | upload the bank CSV and review/edit every record, picking categories from a default list  | —             | US-01, FR-007, FR-008, FR-009           | ready    |
 | S-03 | #4    | first-saved-expense-set     | name and save the reviewed set and see it in the dashboard list                           | F-01, S-02    | US-01, FR-010, FR-011                   | proposed |
 | S-04 | #5    | categorization-rules        | write text → category rules that pre-fill matching records on the next import             | F-01, S-02    | US-01, FR-006                           | proposed |
@@ -104,7 +104,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - The deployment plan's follow-up "Remove the `/auth/signup` page and endpoint" and the production "sign-up off" setting predate the open-sign-up revision. Confirm both are void. Owner: user. Block: no.
 - **Risk:** Most of the code exists; the risk is a production setting (sign-up toggle, email-confirmation redirect URLs) that the smoke test doesn't cover, so family members can't onboard.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-02: Import a bank CSV and review every record
 
@@ -248,3 +248,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 ## Done
 
 - **F-01: (foundation) database changes reach production Supabase through a repeatable path, the convention "every user-owned table ships with per-operation row-level security" is in place, and the smoke test can sign in two separate users so that every data slice can assert one user never sees the other's data.** — Archived 2026-12-01 → `context/archive/2026-11-21-user-data-isolation/`. Lesson: —.
+- **S-01: user can sign up in production with email and password, confirm their email, log in and land on the page they originally requested, and log out.** — Archived 2026-12-09 → `context/archive/2026-12-01-open-signup-and-return/`. Lesson: —.
