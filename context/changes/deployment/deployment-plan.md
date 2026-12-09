@@ -124,7 +124,7 @@ Machine state checked on 2026-10-23:
 
 The project was created and linked in Phase 0.4.
 
-- [x] **Turn off sign-up.** Authentication → Sign In / Providers → turn **off** "Allow new users to sign up". This enforces the PRD's admin-only account creation even though `/auth/signup` still exists in the app.
+- [x] **Turn off sign-up.** Authentication → Sign In / Providers → turn **off** "Allow new users to sign up". This enforces the PRD's admin-only account creation even though `/auth/signup` still exists in the app. *(Superseded by S-01, change `open-signup-and-return`, 2026-12-09: FR-001 (revised 2026-10-30) opens sign-up, so it is **on** again, switched on last after custom SMTP, the Polish template and the 24 h OTP expiry. See **Outcome**.)*
 - [x] **Create the users.** Authentication → Users → Add user, with **Auto Confirm User** ticked:
   - the admin account,
   - a dedicated smoke account, for example `smoke@<your-domain>`. RLS keeps its data isolated.
@@ -134,7 +134,7 @@ The project was created and linked in Phase 0.4.
 **Edge cases**
 - **Never use the `service_role` / secret key as `SUPABASE_KEY`.** It bypasses RLS, which would break the PRD rule that no user's data is visible to anyone else.
 - Free Supabase projects **pause after about 7 days without activity**. Sign-in then fails with network or 5xx errors. Fix it with Dashboard → Restore project. Note it in the risk register; later, consider a keep-alive or the Pro plan.
-- The default mailer is capped at about 2 emails per hour and only delivers to team members. That's fine because confirmation emails aren't needed. Set up custom SMTP only if password reset (FR-015) is ever done by email.
+- The default mailer is capped at about 2 emails per hour and only delivers to team members. That's fine because confirmation emails aren't needed. Set up custom SMTP only if password reset (FR-015) is ever done by email. *(Superseded by S-01, 2026-12-09: open sign-up needs confirmation emails, so custom SMTP through a dedicated Gmail sender is on.)*
 
 ## Phase 3: Cloudflare account readiness (👤 dashboard, 🤖 checks)
 
@@ -217,24 +217,25 @@ Only connect Builds after Phase 5 passes, so the first auto-deploy lands on a Wo
   - Remove the `/auth/signup` page and endpoint (the PRD has no sign-up flow).
   - Re-check Workers Logs pricing after 2026-12-01.
 
-## Outcome (2026-10-25, updated 2026-11-29)
+## Outcome (2026-10-25, updated 2026-12-09)
 
 | Item | Value |
 |---|---|
 | Production URL | `https://fin-assist.minik.workers.dev` |
 | Cloudflare | account "Minik" `8fbf703f2edc4d1a78b14caabc96bb67`, **Workers Free** plan, Worker `fin-assist` |
-| Supabase | project `fin-assist`, ref `ckvcyftxbatipvjhrome`, **eu-north-1** (Stockholm), Free plan, sign-up off |
+| Supabase | project `fin-assist`, ref `ckvcyftxbatipvjhrome`, **eu-north-1** (Stockholm), Free plan, sign-up on, custom SMTP (Gmail sender), confirm-signup template from `supabase/templates/confirmation.html`, OTP expiry 86400 (since 2026-12-09, S-01; was sign-up off) |
+| Supabase auth email | SMTP `smtp.gmail.com:465`, sender name `fin-assist`; username and sender = a dedicated Gmail account, password = its app password "Supabase fin-assist" (both in the password manager, never in the repo). "Confirm email" on. Template **Confirm signup**: subject from `supabase/config.toml` (`[auth.email.template.confirmation]`), body from `supabase/templates/confirmation.html`, pasted by hand; re-paste after editing either file. If sign-up returns 500 `unexpected_failure` (the app shows "Coś poszło nie tak"), check the **Auth** log (not Edge) for the SMTP reply; a wrong app password caused it on 2026-12-09. |
 | Worker secrets | `SUPABASE_URL`, `SUPABASE_KEY` (anon/publishable key) |
 | Bindings | `ASSETS` only (no KV, no Images) |
-| Versions | `87a824c3-…` first deploy, no secrets (**never roll back to it**) → `06b8facc-…` one secret → `1499a110-54d9-4027-abe3-51a942bb46fe` both secrets, manual → `0cd08f45-40d1-488d-89d3-fed0192917af` first Workers Builds deploy → `7e8577a2-73f4-43a1-abbb-f62fb09a86f5` merge of PR #14, old deploy command, no migration (2026-11-29) → `dff0974b-8384-4743-9d94-a0c3ff13a693` first deploy through `npm run db:deploy`, applied migration `20261125223737` (2026-11-29) |
-| **Rollback target** | `dff0974b-8384-4743-9d94-a0c3ff13a693` (current; previous known-good `7e8577a2-…`, same app code; the migration is privilege-only, so rolling back to it needs no DB change) |
+| Versions | `87a824c3-…` first deploy, no secrets (**never roll back to it**) → `06b8facc-…` one secret → `1499a110-54d9-4027-abe3-51a942bb46fe` both secrets, manual → `0cd08f45-40d1-488d-89d3-fed0192917af` first Workers Builds deploy → `7e8577a2-73f4-43a1-abbb-f62fb09a86f5` merge of PR #14, old deploy command, no migration (2026-11-29) → `dff0974b-8384-4743-9d94-a0c3ff13a693` first deploy through `npm run db:deploy`, applied migration `20261125223737` (2026-11-29) → `9df9a8c5-791a-49db-8baf-2ef66d4a90e4` merge of PR #15, docs only (2026-11-29) → `0163962c-0153-4f8a-9d21-985ff7e15757` merge of PR #16, docs only (2026-12-01) → `281e34a4-e7ce-4ad5-a3eb-9bb604a0e441` merge of PR #17, S-01 open sign-up (`/auth/confirm`, `/api/auth/confirm`, `/api/auth/resend`), no migration (2026-12-09) |
+| **Rollback target** | `281e34a4-e7ce-4ad5-a3eb-9bb604a0e441` (current). Previous known-good `0163962c-…` is **pre-S-01**: it has no `/auth/confirm` or resend route, so confirmation links would 404. **Before rolling back to it (or anything older), turn off "Allow new users to sign up"** in Supabase. |
 | Workers Builds | repo `minikowsky/fin-assist`, root `/`, build `npx astro sync && npm run lint && npx astro check && npm run build`, deploy `npm run db:deploy && npx wrangler deploy` (since 2026-11-29; was `npx wrangler deploy`), production branch `master`, preview builds **off** |
 | Builds variables | `SUPABASE_DB_URL`, **encrypted**: Supabase Session pooler URL (IPv4, port 5432, user `postgres.ckvcyftxbatipvjhrome`), used only by `npm run db:deploy`. Builds-only, never a Worker runtime secret. If it ever leaks into a log, rotate the DB password and update it. |
 | `master` | ruleset `master_ruleset`: PR required (0 approvals), `ci` and `smoke` checks required, force push and deletion blocked, no bypass (since 2026-11-29) |
 | Supabase migrations | applied by Workers Builds before each deploy (`npm run db:deploy`: destructive-migration guard, then `supabase db push --remote`). History: `20261125223737_revoke_anon_default_privileges` (2026-11-29) |
 | Supabase default privileges (`public`) | checked 2026-11-29 via `pg_default_acl`: `postgres`-owned tables (`r`) and sequences (`S`) grant only `postgres` and `service_role` (no `anon`, no `authenticated`). Unchanged on purpose: `postgres` functions (`f`) still grant `EXECUTE` to `anon` and `authenticated`, so a `security definer` function in `public` is callable over RPC; `supabase_admin` defaults still grant everything to `anon`/`authenticated`, but cover only Supabase-created objects, not migrations (which run as `postgres`). |
 | Supabase auth URLs | Site URL and Redirect URL `https://fin-assist.minik.workers.dev` |
-| Production smoke users | A (`SMOKE_EMAIL`/`SMOKE_PASSWORD`) and B (`SMOKE_EMAIL_B`/`SMOKE_PASSWORD_B`), both auto-confirmed, credentials in the password manager. Two-user smoke passed on `dff0974b-…` (2026-11-29). |
+| Production smoke users | A (`SMOKE_EMAIL`/`SMOKE_PASSWORD`) and B (`SMOKE_EMAIL_B`/`SMOKE_PASSWORD_B`), both auto-confirmed, credentials in the password manager. Two-user smoke passed on `dff0974b-…` (2026-11-29) and on `281e34a4-…` (2026-12-09). |
 
 ## Follow-up gates (open, none run now)
 
@@ -243,7 +244,7 @@ Only connect Builds after Phase 5 passes, so the first auto-deploy lands on a Wo
 - [ ] Before turning on preview builds, set up a separate `fin-assist-preview` Worker and its own Supabase project.
 - [ ] `OPENROUTER_API_KEY`: add it to `env.schema` and `wrangler secret put` it when prediction lands.
 - [x] First table: `supabase db push` for migrations, with RLS enabled. *(2026-11-29, change `user-data-isolation`: Workers Builds now runs `npm run db:deploy` before every deploy. The first migration, `20261125223737_revoke_anon_default_privileges` (privileges only), was applied by the retried build of `f797fab`, version `dff0974b-…`; `supabase migration list` shows it remotely. CI enforces the RLS convention with pgTAP (`supabase/tests/database/`). The first domain table lands with its slice.)*
-- [ ] Remove the `/auth/signup` page and endpoint.
+- [x] ~~Remove the `/auth/signup` page and endpoint.~~ *Void: FR-001 (revised 2026-10-30) opens sign-up; the page stays and leads to email confirmation (S-01, 2026-12-09).*
 - [ ] Re-check Workers Logs pricing after 2026-12-01.
 - [ ] Supabase Free pauses after about 7 days of inactivity: consider a keep-alive or the Pro plan.
 
