@@ -9,6 +9,7 @@ tags: [research, csv-import, bank-format, windows-1250, workerd, review-screen, 
 status: complete
 last_updated: 2026-12-20
 last_updated_by: Claude (Opus 5.5)
+last_updated_note: "Sample amount signs fixed (15 rows), then the user hand-corrected lines 35, 48 and 59 (sign and counterparty name label); file encoding repaired back to Windows-1250 after an editor re-save. See both Follow-up sections."
 ---
 
 # Research: Bank CSV sample and integration points for S-02 (csv-import-review)
@@ -25,10 +26,10 @@ Analyze the anonymized bank CSV sample `context/foundation/test_anonymized_data.
 
 ## Summary
 
-- **File format (sample bytes):** 1 header line plus 93 data lines (94 LF-terminated lines, 23,090 bytes), no BOM, LF only (0 CR). The encoding is **Windows-1250**, not UTF-8 and not ISO-8859-2. Comma is the delimiter, and every non-empty field is double-quoted. Every one of the 94 rows has exactly 12 fields.
+- **File format (sample bytes):** 1 header line plus 93 data lines (94 LF-terminated lines, 23,089 bytes), no BOM, LF only (0 CR). The encoding is **Windows-1250**, not UTF-8 and not ISO-8859-2. Comma is the delimiter, and every non-empty field is double-quoted. Every one of the 94 rows has exactly 12 fields.
 - **Sample caveat (user, 2026-12-20):** the sample was **re-saved in a spreadsheet** during anonymization. So its line endings, quoting, trailing empty columns and possibly its encoding are evidence, not proof, of the real export. The parser should accept the plausible variants (CRLF or LF, quoted or unquoted fields, varying trailing empty fields, UTF-8 or Windows-1250).
 - **Columns:** 7 named columns (`Data operacji`, `Data waluty`, `Typ transakcji`, `Kwota`, `Waluta`, `Saldo po transakcji`, `Opis transakcji`) plus 5 unnamed ones. The description spills over columns 7–12 as 1–6 `Key: value` fragments. In 93 of 93 data rows the filled fragments are contiguous, with no gaps.
-- **Amounts:** in 93 of 93 rows they match `[+-]\d+\.\d{2}`: an explicit sign, a dot as decimal separator, no thousands separator. The user confirmed that **real exports use `+` for money in and `-` for money out**. The sample's signs were scrambled by anonymization: all 8 `+` amounts sit on payment types, and all 16 rows whose type means money in carry `-`.
+- **Amounts:** in 93 of 93 rows they match `[+-]\d+\.\d{2}`: an explicit sign, a dot as decimal separator, no thousands separator. The user confirmed that **real exports use `+` for money in and `-` for money out**. Anonymization had scrambled the sample's signs. On 2026-12-20 they were fixed so that each sign follows the row's transaction type: 15 rows changed, and the user then corrected lines 35, 48 and 59 by hand (sign and counterparty label). **The sample now has 8 `+` and 85 `-`, and every sign matches its type and its counterparty labels.** The amount sizes are still shuffled between rows. See the Follow-up sections.
 - **Telling income, refunds and transfers apart:** the **sign decides direction**, not the type name. Third-party PKO parsers note that PKO labels _outgoing_ phone transfers `Przelew na telefon przychodz.` too ("przychodz." means incoming). Refunds are identified by a `Zwrot…` type. Own-account transfers have no dedicated type in the sample or in any PKO parser found; prior art detects them by matching the counterparty account number against the user's own accounts. Keywords (`OTWARCIE LOKATY` for a term deposit, `środki własne` for own funds) are extra hints. See §4.
 - **Not in the sample, but in real exports** (third-party parsers): pending card holds with `Typ transakcji` = `Blokada`, an **empty `Data operacji`**, and `Saldo po transakcji` = `W rozliczeniu`. The same payment later arrives as a booked row. Third-party fixtures show exports with 11, 12 or 13 columns in total (i.e. 4–6 unnamed trailing ones), so the column count must not be hard-coded. `Saldo po transakcji` is normally filled.
 - **Title:** **there is no title column.** The `Tytuł:` fragment is digits only in 70 of its 91 occurrences, i.e. a transaction id, not a name. Merchant or counterparty names come from `Lokalizacja: Adres:` (69 rows) or `Nazwa odbiorcy/nadawcy` (18 rows). For the other 6 rows only the type and `Tytuł` text remain. How title and description map to the CSV is an open product decision.
@@ -44,7 +45,7 @@ Analyze the anonymized bank CSV sample `context/foundation/test_anonymized_data.
 
 Measured on the bytes of `context/foundation/test_anonymized_data.csv` (Python `open(..., 'rb')`, `file`, `xxd`):
 
-- **Size:** 23,090 bytes and 94 LF characters. The file ends with LF. There is no UTF-8 BOM (first bytes `22 44 61 74 61` = `"Data`), and 0 CR bytes, so line endings are LF only.
+- **Size:** 23,089 bytes and 94 LF characters (23,090 before the 2026-12-20 label edits in 3 rows). The file ends with LF. There is no UTF-8 BOM (first bytes `22 44 61 74 61` = `"Data`), and 0 CR bytes, so line endings are LF only.
 - **Encoding: Windows-1250.**
   - The file is not valid UTF-8: the first failure is byte `0xB3` at offset 137.
   - Its 10 distinct high bytes decode to Polish letters under cp1250: `0xB3`→ł (182 occurrences), `0x9C`→ś (71), `0xE6`→ć (68), `0xB9`→ą (58), `0xF1`→ń (5), `0xF3`→ó (5), `0xA3`→Ł (4), `0x9F`→ź (2), `0xBF`→ż (2), `0xA5`→Ą (1).
@@ -56,7 +57,7 @@ Measured on the bytes of `context/foundation/test_anonymized_data.csv` (Python `
 - **Row shape:**
   - 92 of the 93 data rows end with a trailing comma, i.e. an empty 12th field.
   - Line 94 fills all 6 description fields and has no trailing comma.
-  - The longest line is 262 characters. The longest description, with its fragments joined by spaces, is 211 characters.
+  - The longest physical line is 284 characters, quotes included. An earlier version said 262, which measured the fields without their quotes. The longest description, with its fragments joined by spaces, is 211 characters.
 - **Order:** rows are sorted neither by `Data operacji` nor by `Data waluty`; both sequences contain inversions. File order is the only stable order, so the parser should keep a row index.
 - **Caveat:** because the sample went through a spreadsheet (user answer, 2026-12-20), the all-quoted text fields, the LF endings and the 5 trailing empty columns may be artifacts of that save. Treat them as unconfirmed for the real export.
   - Third-party sources describe real iPKO exports as fully quoted, comma-delimited, Windows-1250, no BOM, header on line 1, no preamble or footer (External sources §E1).
@@ -68,21 +69,21 @@ Measured on the bytes of `context/foundation/test_anonymized_data.csv` (Python `
 
 All counts are over the 93 data rows (lines 2–94).
 
-| #    | Header                        | Observed values                                | Notes                                                                                                                                                                                                                                                                                                    |
-| ---- | ----------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | `Data operacji`               | `YYYY-MM-DD` in 93/93; 2026-10-01 … 2026-11-01 | Booking date. The export appears filtered on this column: every value is in 2026-10-01 to 2026-11-01. **Empty on pending `Blokada` rows** in real exports (not in the sample; External sources §E1), so a "date required" rule would reject a whole real file that contains a hold.                      |
-| 2    | `Data waluty`                 | `YYYY-MM-DD` in 93/93; 2026-09-14 … 2026-10-31 | Value date. `Data waluty ≤ Data operacji` in 93/93 (equal in 33). For the 57 rows with a `Data wykonania operacji` fragment it equals that fragment's date in 57/57, so for card payments it is the purchase date. Line 93 (a card refund) has `Data waluty` 2026-09-14, outside the booking-date range. |
-| 3    | `Typ transakcji`              | 12 distinct values, never empty                | See §4.                                                                                                                                                                                                                                                                                                  |
-| 4    | `Kwota`                       | `[+-]\d+\.\d{2}` in 93/93; 8 `+`, 85 `-`       | Sign is always explicit. Range in sample: -5000.00 … +7640.09 (lines 23, 22). No thousands separator.                                                                                                                                                                                                    |
-| 5    | `Waluta`                      | `PLN` in 93/93                                 | Multi-currency is a PRD non-goal. A non-PLN row has no defined handling yet.                                                                                                                                                                                                                             |
-| 6    | `Saldo po transakcji`         | empty in 93/93                                 | Real exports fill it on booked rows with an explicit sign (e.g. `+8008.71`), and with `W rozliczeniu` on pending holds (External sources §E1). So the empty values are most likely an anonymization artifact. Not needed by the PRD.                                                                     |
-| 7–12 | `Opis transakcji` + 5 unnamed | 1–6 non-empty fragments per row                | Fragment counts per row: 5 (72 rows), 4 (11), 1 (5), 3 (4), 6 (1). 0 rows have an empty field followed by a filled one.                                                                                                                                                                                  |
+| #    | Header                        | Observed values                                                       | Notes                                                                                                                                                                                                                                                                                                    |
+| ---- | ----------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | `Data operacji`               | `YYYY-MM-DD` in 93/93; 2026-10-01 … 2026-11-01                        | Booking date. The export appears filtered on this column: every value is in 2026-10-01 to 2026-11-01. **Empty on pending `Blokada` rows** in real exports (not in the sample; External sources §E1), so a "date required" rule would reject a whole real file that contains a hold.                      |
+| 2    | `Data waluty`                 | `YYYY-MM-DD` in 93/93; 2026-09-14 … 2026-10-31                        | Value date. `Data waluty ≤ Data operacji` in 93/93 (equal in 33). For the 57 rows with a `Data wykonania operacji` fragment it equals that fragment's date in 57/57, so for card payments it is the purchase date. Line 93 (a card refund) has `Data waluty` 2026-09-14, outside the booking-date range. |
+| 3    | `Typ transakcji`              | 12 distinct values, never empty                                       | See §4.                                                                                                                                                                                                                                                                                                  |
+| 4    | `Kwota`                       | `[+-]\d+\.\d{2}` in 93/93; 8 `+`, 85 `-` (after the 2026-12-20 fixes) | Sign is always explicit. Range in sample: -7640.09 … +135.00 (lines 22, 81). No thousands separator. The sizes are shuffled between rows by anonymization, so a size says nothing about the merchant.                                                                                                    |
+| 5    | `Waluta`                      | `PLN` in 93/93                                                        | Multi-currency is a PRD non-goal. A non-PLN row has no defined handling yet.                                                                                                                                                                                                                             |
+| 6    | `Saldo po transakcji`         | empty in 93/93                                                        | Real exports fill it on booked rows with an explicit sign (e.g. `+8008.71`), and with `W rozliczeniu` on pending holds (External sources §E1). So the empty values are most likely an anonymization artifact. Not needed by the PRD.                                                                     |
+| 7–12 | `Opis transakcji` + 5 unnamed | 1–6 non-empty fragments per row                                       | Fragment counts per row: 5 (72 rows), 4 (11), 1 (5), 3 (4), 6 (1). 0 rows have an empty field followed by a filled one.                                                                                                                                                                                  |
 
 ### 3. Description fragments (columns 7–12)
 
 Each fragment is mostly `Key: value`. These are the keys and their counts across all fragments of the 93 rows:
 
-`Tytuł` 91 · `Lokalizacja` 70 · `Data wykonania operacji` 57 · `Oryginalna kwota operacji` 57 · `Numer karty` 57 · `Numer referencyjny` 15 · `Numer telefonu` 13 · `Operacja` 13 · `Nazwa odbiorcy` 13 · `Rachunek odbiorcy` 12 · `Referencje własne zleceniodawcy` 9 · `Rachunek nadawcy` 6 · `Nazwa nadawcy` 5 · `Adres odbiorcy` 3 · `Adres nadawcy` 2 · `Nazwa i nr identyfikatora` 1 · `Symbol formularza` 1 · `Okres płatności` 1 · one fragment with no key (`I123456789`, line 32).
+`Tytuł` 91 · `Lokalizacja` 70 · `Data wykonania operacji` 57 · `Oryginalna kwota operacji` 57 · `Numer karty` 57 · `Numer referencyjny` 15 · `Numer telefonu` 13 · `Operacja` 13 · `Nazwa odbiorcy` 12 · `Rachunek odbiorcy` 12 · `Referencje własne zleceniodawcy` 9 · `Rachunek nadawcy` 6 · `Nazwa nadawcy` 6 · `Adres odbiorcy` 3 · `Adres nadawcy` 2 · `Nazwa i nr identyfikatora` 1 · `Symbol formularza` 1 · `Okres płatności` 1 · one fragment with no key (`I123456789`, line 32).
 
 Fragment sets by type in the sample:
 
@@ -100,22 +101,24 @@ Values inside fragments:
 
 ### 4. Transaction types and how income, refunds and transfers can be told apart
 
-The English glosses are translations of the Polish type names, not taken from a source. The sign column shows the **sample's scrambled** signs. Under the user's confirmed convention (+ in, − out), the "expected sign" column is what real exports should show. That column is inference from the type name, except for the phone-transfer rows, where third-party parsers report that the label doesn't fix the direction.
+The English glosses are translations of the Polish type names, not taken from a source. Under the user's confirmed convention (+ in, − out), the "expected sign" column is what real exports should show. That column is inference from the type name, except for the phone-transfer rows, where third-party parsers report that the label doesn't fix the direction.
 
-| `Typ transakcji`                     | Rows | Gloss                                                  | Expected sign                                                                                                                           | Sample signs                            | Special-category signal                                                                                   |
-| ------------------------------------ | ---- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `Płatność kartą`                     | 55   | card payment                                           | −                                                                                                                                       | 49 −, 6 + (lines 9, 22, 40, 62, 65, 75) | spending                                                                                                  |
-| `Płatność web - kod mobilny`         | 13   | online BLIK (mobile code) payment                      | −                                                                                                                                       | 11 −, 2 + (lines 56, 91)                | spending                                                                                                  |
-| `Przelew na telefon przychodz. wew.` | 8    | BLIK phone transfer, "wew." = same bank                | **either**: per third-party parsers, PKO uses this label for outgoing transfers too, so the sign tells direction (External sources §E1) | 8 −                                     | + → income or family/own transfer; − → spending or family transfer                                        |
-| `Przelew na telefon przychodz. zew.` | 4    | same, other bank ("zew.")                              | **either** (as above)                                                                                                                   | 4 −                                     | as above                                                                                                  |
-| `Przelew z rachunku`                 | 3    | outgoing transfer                                      | −                                                                                                                                       | 3 −                                     | spending, or own-account transfer if the recipient is the user                                            |
-| `Przelew na konto`                   | 2    | incoming transfer                                      | +                                                                                                                                       | 2 −                                     | income. Line 5 has `Tytuł: środki wlasne` ("own funds"): an own-account transfer hint                     |
-| `Obciążenie`                         | 2    | debit                                                  | −                                                                                                                                       | 2 −                                     | both are `OTWARCIE LOKATY` (opening a term deposit), i.e. money moved to the user's own deposit: transfer |
-| `Spłata kredytu`                     | 2    | loan repayment (principal / interest split in `Tytuł`) | −                                                                                                                                       | 2 −                                     | undecided: spending or transfer                                                                           |
-| `Opłata składki ubezpieczeniowej`    | 1    | insurance premium                                      | −                                                                                                                                       | 1 −                                     | spending                                                                                                  |
-| `Wpłata gotówki we wpłatomacie`      | 1    | cash deposit at a deposit machine                      | +                                                                                                                                       | 1 −                                     | own money coming back in: transfer (undecided)                                                            |
-| `Zwrot płatności kartą`              | 1    | card payment refund                                    | +                                                                                                                                       | 1 −                                     | refund                                                                                                    |
-| `Przelew podatkowy`                  | 1    | tax transfer                                           | −                                                                                                                                       | 1 −                                     | spending (taxes)                                                                                          |
+The "sample signs" column shows the signs **after the 2026-12-20 fixes** (Follow-up sections). Those signs were set from this same type logic, so they agree with the "expected sign" column by construction and are not independent evidence. In the 12 phone-transfer rows, the account label, the name label and the sign now agree in every row: `Rachunek/Nazwa nadawcy` (sender) with `+`, `Rachunek/Nazwa odbiorcy` (recipient) with `-`.
+
+| `Typ transakcji`                     | Rows | Gloss                                                  | Expected sign                                                                                                                           | Sample signs            | Special-category signal                                                                                   |
+| ------------------------------------ | ---- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| `Płatność kartą`                     | 55   | card payment                                           | −                                                                                                                                       | 55 −                    | spending                                                                                                  |
+| `Płatność web - kod mobilny`         | 13   | online BLIK (mobile code) payment                      | −                                                                                                                                       | 13 −                    | spending                                                                                                  |
+| `Przelew na telefon przychodz. wew.` | 8    | BLIK phone transfer, "wew." = same bank                | **either**: per third-party parsers, PKO uses this label for outgoing transfers too, so the sign tells direction (External sources §E1) | 2 + (lines 26, 59), 6 − | + → income or family/own transfer; − → spending or family transfer                                        |
+| `Przelew na telefon przychodz. zew.` | 4    | same, other bank ("zew.")                              | **either** (as above)                                                                                                                   | 2 + (lines 35, 81), 2 − | as above                                                                                                  |
+| `Przelew z rachunku`                 | 3    | outgoing transfer                                      | −                                                                                                                                       | 3 −                     | spending, or own-account transfer if the recipient is the user                                            |
+| `Przelew na konto`                   | 2    | incoming transfer                                      | +                                                                                                                                       | 2 + (lines 5, 73)       | income. Line 5 has `Tytuł: środki wlasne` ("own funds"): an own-account transfer hint                     |
+| `Obciążenie`                         | 2    | debit                                                  | −                                                                                                                                       | 2 −                     | both are `OTWARCIE LOKATY` (opening a term deposit), i.e. money moved to the user's own deposit: transfer |
+| `Spłata kredytu`                     | 2    | loan repayment (principal / interest split in `Tytuł`) | −                                                                                                                                       | 2 −                     | undecided: spending or transfer                                                                           |
+| `Opłata składki ubezpieczeniowej`    | 1    | insurance premium                                      | −                                                                                                                                       | 1 −                     | spending                                                                                                  |
+| `Wpłata gotówki we wpłatomacie`      | 1    | cash deposit at a deposit machine                      | +                                                                                                                                       | 1 + (line 46)           | own money coming back in: transfer (undecided)                                                            |
+| `Zwrot płatności kartą`              | 1    | card payment refund                                    | +                                                                                                                                       | 1 + (line 93)           | refund                                                                                                    |
+| `Przelew podatkowy`                  | 1    | tax transfer                                           | −                                                                                                                                       | 1 −                     | spending (taxes)                                                                                          |
 
 What this means for detection (inference; the categorization itself belongs to S-04 and S-05, not S-02):
 
@@ -126,14 +129,17 @@ What this means for detection (inference; the categorization itself belongs to S
   - Prior art compares the counterparty account (`Rachunek odbiorcy` when the amount is below 0, `Rachunek nadawcy` when it is above 0) against the user's own account numbers.
   - Weaker signals: keywords (`OTWARCIE LOKATY`, `środki własne`) and cash deposits.
   - A user rule (S-04) such as "contains `OTWARCIE LOKATY` → Transfer" covers the deposit case.
-- **Labels may be unreliable:** in the 12 `przychodz.` rows the sample mixes `Nazwa odbiorcy` (recipient) and `Nazwa nadawcy` (sender) labels, e.g. lines 13 and 26. Whether that reflects the real export or the anonymization is unconfirmed.
+- **Counterparty labels follow direction:** the 12 `przychodz.` rows carry recipient labels (`Rachunek/Nazwa odbiorcy`) on outgoing transfers (8 rows, `-`) and sender labels (`Rachunek/Nazwa nadawcy`) on incoming ones (4 rows: lines 26, 35, 59, 81, `+`).
+  - Until 2026-12-20, lines 35, 48 and 59 mixed an account label of one kind with a name label of the other. The user corrected them by hand (second Follow-up section).
+  - So in this sample the counterparty label agrees with the sign. In real exports the sign remains the primary direction signal (third-party parsers).
 - **Pending holds (`Blokada`):** a hold is not a final transaction; the same payment arrives later as a booked row (third-party parsers). Importing both would double-count. Skipping holds conflicts with the literal "no record dropped" guardrail. This is an open decision.
 - **Type values are an open set.** Third-party parsers list about 30 PKO types: e.g. `Zakup w terminalu - kod mobilny`, `Wypłata z bankomatu`, `Uznanie`, `Naliczenie odsetek`, `Zlecenie stałe`, `Przelew natychmiastowy`, `Prowizja`, `Blokada`, plus code-like values (`TRANSPORT_TICKET_PAYMENT`). Three of the sample's 12 types (`Spłata kredytu`, `Przelew podatkowy`, `Opłata składki ubezpieczeniowej`) appear in none of them. So format validation should not whitelist type values.
 - **What S-02 needs:** S-02 itself only has to keep the sign and the type, and offer the special categories in the picker. No automatic classification is in S-02's scope (roadmap S-02 outcome: every record starts as `?`).
 
 ### 5. What the anonymized sample cannot be trusted for
 
-- **Amount signs:** scrambled (§4). Use the user's confirmation, not the sample.
+- **Amount signs:** fixed on 2026-12-20 to follow the transaction type. Lines 35, 48 and 59 were set by the user, who knows the original data (Follow-up sections). They are consistent now, but most were derived, not recovered. Use the user's confirmation of the convention, not the sample, as the source.
+- **Amount sizes:** still shuffled between rows by anonymization (user, 2026-12-20). E.g. line 22 is a 7,640.09 PLN card payment at a fast-food outlet. Fine for parsing tests, but not realistic data for stats (S-07) or prediction (S-05) checks.
 - **`Oryginalna kwota operacji`:** anonymized (§3).
 - **Byte-level structure:** quoting, line endings, trailing empty columns and possibly the encoding passed through a spreadsheet save (user answer). Third-party fixtures settle some of it (§1, External sources §E1): fully quoted, Windows-1250, the column count varies, and the `'Operacja` apostrophe is genuine. One cheap check would confirm the real structure without sharing content: run `file` on an unmodified real export and look at its first line in a hex dump.
 - **`Saldo po transakcji`:** empty everywhere, while real exports fill it (§2), so it was most likely blanked.
@@ -217,7 +223,7 @@ The PRD record has date, title, amount and description (`context/foundation/prd.
   - The Paid upgrade gate before CSV import ships is unticked (`deployment-plan.md:15,242`).
   - `astro dev` doesn't enforce CPU limits (`infrastructure.md:93`). A server-side parse should be measured in `npm run preview` or production logs, not in dev.
 - **workerd is not Node:** an npm dependency that touches an unpolyfilled Node API throws `[unenv] … not implemented`, and only in the Worker build (`infrastructure.md:89`). Any CSV library needs a workerd check, e.g. in CI's preview smoke.
-- **Data volume:** the sample has 93 rows and 23,090 bytes for one booking month. That is a ballpark for open question #1 (issue #11). The infrastructure research expected several hundred rows per import and recommended measuring CPU on a 500-row import (`infrastructure.md:85,126`).
+- **Data volume:** the sample has 93 rows and about 23 KB (23,089 bytes) for one booking month. That is a ballpark for open question #1 (issue #11). The infrastructure research expected several hundred rows per import and recommended measuring CPU on a 500-row import (`infrastructure.md:85,126`).
 
 ## External sources
 
@@ -350,3 +356,54 @@ These are product and plan decisions for `/10x-plan`. The research supplies the 
 11. **Workers Paid upgrade timing:** required before production rollout if parsing runs on the server. Arguably still required for page CPU even if parsing runs in the browser (`deployment-plan.md:164`).
 12. **Pending holds (`Blokada`):** import them like any record (literal guardrail; risks double-counting when the booked row arrives in a later export), skip them with a visible notice, or reject the file? The sample has none, but real exports can contain them (§4, External sources §E1).
 13. **Parser implementation:** a hand-written RFC 4180 parser (about 40 lines, no dependency; recommended by the external worker), papaparse (UMD, 19 KB minified), or csv-parse (needs `Buffer`/`stream` polyfills)? See External sources §E3.
+
+## Follow-up 2026-12-20: sample amount signs fixed
+
+**Request (user):** the user had shuffled the amount values while anonymizing and forgot to keep the signs consistent, so the sign had no link to the transaction type. Fix only the `Kwota` column.
+
+**What changed** in `context/foundation/test_anonymized_data.csv`:
+
+- Only the sign character of `Kwota` changed, in 15 rows. A byte comparison against a pre-fix copy shows 15 bytes differing: 8 `+`→`-` and 7 `-`→`+`.
+- The file size stayed 23,090 bytes, the encoding stayed Windows-1250, and nothing else changed (digits, other columns, quoting, line endings).
+- Rows changed:
+  - `+`→`-`: lines 9, 22, 40, 62, 65, 75 (`Płatność kartą`); lines 56, 91 (`Płatność web - kod mobilny`).
+  - `-`→`+`: lines 5, 73 (`Przelew na konto`); line 46 (`Wpłata gotówki we wpłatomacie`); line 93 (`Zwrot płatności kartą`); lines 26, 48, 81 (`Przelew na telefon przychodz.*`, counterparty labelled `Nazwa nadawcy`). _(Lines 35, 48 and 59 were later corrected by the user; see the next Follow-up section.)_
+
+**Rule applied:**
+
+- `-` for `Płatność kartą`, `Płatność web - kod mobilny`, `Przelew z rachunku`, `Obciążenie`, `Spłata kredytu`, `Opłata składki ubezpieczeniowej`, `Przelew podatkowy`.
+- `+` for `Przelew na konto`, `Zwrot płatności kartą`, `Wpłata gotówki we wpłatomacie`.
+- For `Przelew na telefon przychodz. wew./zew.`: `+` when the row names a `Nazwa nadawcy` (sender), `-` when it names a `Nazwa odbiorcy` (recipient). Every one of the 12 rows has exactly one of the two. This decided the 3 rows whose account label contradicted the name label (lines 35, 48, 59). _Superseded: the user corrected those rows by hand (next Follow-up section)._
+
+**Superseded conclusions** (updated in place above):
+
+- Summary "Amounts" bullet: "all 8 `+` amounts sit on payment types, and all 16 rows whose type means money in carry `-`". This described the pre-fix file. After this fix it had 7 `+` and 86 `-`; after the user's correction (next section) it has 8 `+` and 85 `-`.
+- §2 `Kwota` row: counts were 8 `+` / 85 `-` and the range was -5000.00 … +7640.09. After this fix they were 7 / 86 and -7640.09 … +135.00; they are now 8 / 85 with the same range.
+- §4 "Sample signs" column: was the scrambled signs; now the fixed ones. They match "Expected sign" by construction.
+- §5: "Amount signs: scrambled" is replaced by "fixed, derived"; the "Amount sizes still shuffled" caveat was added.
+
+**Unchanged:** all other findings, including every count outside the `Kwota` sign, all format, encoding and quoting findings, and the open questions.
+
+## Follow-up 2026-12-20 (2): manual correction of lines 35, 48 and 59, and an encoding repair
+
+**Request (user):** the user corrected lines 35, 48 and 59 of the sample by hand.
+
+**What the user changed** (verified by comparing against the post-fix copy, with only ASCII characters changed):
+
+- **Line 35** (`Przelew na telefon przychodz. zew.`): `-35.64` → `+35.64`, and `Nazwa odbiorcy: MAREK` → `Nazwa nadawcy: MAREK`. It is now consistent with `Rachunek nadawcy`: incoming.
+- **Line 48** (`… przychodz. wew.`): `+61.99` → `-61.99`, and `Nazwa nadawcy: NIKODEM` → `Nazwa odbiorcy: NIKODEM`. It is now consistent with `Rachunek odbiorcy`: outgoing.
+- **Line 59** (`… przychodz. wew.`): `-14.00` → `+14.00`, and `Nazwa odbiorcy: MACIEJ` → `Nazwa nadawcy: MACIEJ`. It is now consistent with `Rachunek nadawcy`: incoming.
+- In effect the user resolved the label conflicts in favour of the account label. They also edited the name label, which goes beyond the `Kwota` column, as the user intended for these rows.
+
+**Encoding damage and repair:**
+
+- The editor used for the manual edit opened the Windows-1250 file as UTF-8 and saved it as UTF-8. Each of the 398 Polish letters became U+FFFD (`�`), and the file grew to 23,885 bytes.
+- The 398 replacement characters mapped one-to-one, in order, onto the 398 non-ASCII characters of the post-fix copy. So the file was rebuilt losslessly: the user's three edits are kept, and the Polish letters are restored in Windows-1250.
+- Checks on the rebuilt file:
+  - Masking non-ASCII characters gives exactly the user's saved text.
+  - Compared with the post-fix copy, only lines 35, 48 and 59 differ.
+  - Result: 23,089 bytes, LF only, no BOM, 12 fields in all 94 rows.
+- The user's UTF-8 save is kept as a scratch backup for this session only. Editing this file again needs an editor set to Windows-1250 (in VS Code: "Reopen with Encoding" → Windows 1250), or the damage repeats.
+- This incident is real evidence for Open Question 8: a user who opens the export in an editor can save it as UTF-8. In that case the Polish letters may already be replaced by U+FFFD, which no decoder can recover.
+
+**Current sample statistics** (recomputed after this follow-up): 8 `+` (lines 5, 26, 35, 46, 59, 73, 81, 93) and 85 `-`; range -7640.09 … +135.00; `Nazwa odbiorcy` 12, `Nazwa nadawcy` 6, `Rachunek odbiorcy` 12, `Rachunek nadawcy` 6. All other counts in this document are unchanged.
