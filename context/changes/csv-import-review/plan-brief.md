@@ -90,6 +90,7 @@ The result is an `ImportSummary` held by a pure `reviewReducer`, which `useImpor
 
 - Real exports may contain types, fragment keys or layouts the sample lacks. The parser does not whitelist types, and the local `BANK_CSV_PATH` check catches layout surprises before rollout.
 - Masking may hide a harmless number of 6+ digits (e.g. a store id or interest-rate digits). This was accepted when choosing the threshold.
+- Masking misses numbers split by `-` (`600-700-800`, `1234-5678-9012-3456`), which keeps dates and postcodes readable. The bank's own fields are contiguous, so only text the user types in an edit is exposed. Accepted in plan review (F1).
 - Skipping holds and invalid rows knowingly narrows the PRD's "no record dropped" guardrail. Both are visible to the user and recorded in the PRD in Phase 4.
 - Line endings and encoding of an unmodified real export are unconfirmed. The parser accepts both variants.
 

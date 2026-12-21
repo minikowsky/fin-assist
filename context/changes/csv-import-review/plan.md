@@ -64,7 +64,7 @@ Leaving the page while a review is open triggers the browser's leave confirmatio
 - **Server-side parsing, an upload endpoint and multipart support in the smoke test.**
 - **An app header, navigation redesign or Account page.** Plain links only.
 - **React component tests.** The island is verified by hand; its logic is unit-tested through the pure reducer.
-- **Using `Data waluty`, `Saldo po transakcji` or `Oryginalna kwota operacji`** as record fields. They stay readable inside the description.
+- **Using `Data waluty`, `Saldo po transakcji` or `Oryginalna kwota operacji`** as record fields. `Data waluty` and `Saldo po transakcji` are dropped; `Oryginalna kwota operacji` stays readable inside the description.
 - **Adding `npm test` to the Workers Builds build command.** CI gates every PR into `master`.
 
 ## Implementation Approach
@@ -154,12 +154,13 @@ Add Vitest with a CI step. Commit the sample as a protected fixture. Build the f
 **Contract**:
 - `checkBankFile(bytes: Uint8Array): { ok: true; dataRows: CsvRecord[] } | { ok: false; error: ImportFileError }`.
 - Checks, in order:
-  1. Byte length over 1,048,576 → `too_large`. This runs before decoding.
+  1. Byte length over `MAX_FILE_BYTES` (1,048,576, exported) → `too_large`. This runs before decoding.
   2. Decode (above).
   3. Parse (above).
-  4. The first 7 header cells, trimmed, must equal `Data operacji`, `Data waluty`, `Typ transakcji`, `Kwota`, `Waluta`, `Saldo po transakcji`, `Opis transakcji`, else `wrong_format`. The total column count is not checked; extra cells may be bare or `""`.
-  5. Zero data rows → `empty`.
-  6. More than 2,000 data rows → `too_many_rows`.
+  4. No records at all (a 0-byte file or blank lines only) → `empty`.
+  5. The first 7 header cells, trimmed, must equal `Data operacji`, `Data waluty`, `Typ transakcji`, `Kwota`, `Waluta`, `Saldo po transakcji`, `Opis transakcji`, else `wrong_format`. The total column count is not checked; extra cells may be bare or `""`.
+  6. Zero data rows → `empty`.
+  7. More than 2,000 data rows → `too_many_rows`.
 - `import-errors.ts` holds a closed `IMPORT_FILE_ERROR_MESSAGES` map. `ImportFileError = keyof typeof …`. The own-key check copies `src/lib/auth-errors.ts:50-58`.
 - Codes:
   - `too_large`
@@ -199,6 +200,7 @@ Add Vitest with a CI step. Commit the sample as a protected fixture. Build the f
   - a foreign header such as `Date,Amount,Description` → `wrong_format`;
   - `%PDF-1.7` followed by binary bytes → `wrong_format`;
   - header only, with or without a trailing newline → `empty`;
+  - a 0-byte file, and a file of blank lines only → `empty`;
   - 1,048,577 bytes → `too_large`;
   - 2,001 data rows → `too_many_rows`.
 - **`real-export.test.ts`:** `describe.skipIf(!process.env.BANK_CSV_PATH)`. It reads that file, asserts `checkBankFile` succeeds, and logs only counts (data rows, detected encoding). The real file never enters the repo or the output.
@@ -267,6 +269,7 @@ Add the default category list and the pure review-state reducer that the island 
   - `-`, `:`, `.` and `,` never join groups.
 - **Threshold:** a token with ≥ 6 digits (`*` not counted) is masked.
 - **Output:** remove the spaces, keep the first 2 and last 2 characters, and replace every character between them with `*`. Shorter tokens stay exactly as written.
+- **Accepted gap:** groups split by `-` never join, so a hyphenated phone or card number (`600-700-800`, `1234-5678-9012-3456`) stays visible. The bank's own fields are contiguous, so the gap only affects text the user types in an edit.
 - Expected results (the test table):
 
   | Input | Output |
@@ -283,7 +286,7 @@ Add the default category list and the pure review-state reducer that the island 
   | `3,300000%` | `3,30**00%` |
   | `NR 12345678901234567890123456 3 M DO 28-01-2027` | `NR 12**********************56 3 M DO 28-01-2027` |
   | `KAPITAŁ: 0,00 12345678901234567890123456` | `KAPITAŁ: 0,00 12**********************56` |
-  | `12345`, `2026-10-15 17:21`, `124.00`, `NETTO 4498`, `40-086 GLIWICE`, `Mickiewicza 1, Gdynia`, `26M09`, `PIT-28` | unchanged |
+  | `12345`, `2026-10-15 17:21`, `124.00`, `NETTO 4498`, `40-086 GLIWICE`, `Mickiewicza 1, Gdynia`, `26M09`, `PIT-28`, `600-700-800` | unchanged |
 
 #### 3. Title
 
@@ -292,7 +295,7 @@ Add the default category list and the pure review-state reducer that the island 
 **Intent**: User decision: the CSV has no title column, so the title is the merchant or counterparty, by a documented and deterministic rule.
 
 **Contract**:
-- `deriveTitle(type: string, fragments: string[]): string` returns unmasked text; the mapper masks it.
+- `deriveTitle(type: string, fragments: string[]): { text: string; source: "location" | "counterparty" | "type" }`. `text` is unmasked; the mapper masks it. `source` names the rule that matched, so tests can count the sources.
 - Rules, first match wins:
   1. The first fragment that starts with `Lokalizacja:` and contains `Adres:`: the text after `Adres:` up to ` Miasto:` or ` Kraj:` (or the end).
   2. The first fragment that starts with `Nazwa odbiorcy:` or `Nazwa nadawcy:`: the text after its first `:`.
@@ -323,7 +326,7 @@ Add the default category list and the pure review-state reducer that the island 
   5. `Kwota` not `^[+-]?\d{1,12}\.\d{2}$` → `invalid_amount`. Grosze are computed with string arithmetic, never floats.
   6. `Waluta` ≠ `PLN` → `unsupported_currency`.
 - Fragments: cells from index 6 on, trimmed, empty ones dropped.
-- `title = maskNumbers(deriveTitle(type, fragments))`.
+- `title = maskNumbers(deriveTitle(type, fragments).text)`.
 - `description = maskNumbers([type, ...fragments].join(" | "))`.
 - `category = null`.
 - Invariant: `records.length + skippedHolds + rejectedRows.length === dataRowCount`.
@@ -357,15 +360,15 @@ Add the default category list and the pure review-state reducer that the island 
 **Intent**: Keep all review logic pure and unit-tested, including the rule that edited text is re-masked. The island stays thin.
 
 **Contract**:
-- `reviewReducer(state, action)` with actions:
+- `reviewReducer(state: ReviewState, action)`, with `ReviewState = { summary: ImportSummary | null }`. The file error lives in the hook, not here. Actions:
   - `load(summary)`;
-  - `setCategory(id, category | null)`: the category must be a `DEFAULT_CATEGORIES` name or null;
+  - `setCategory(id, category | null)`: the category must be a `DEFAULT_CATEGORIES` name or null; an unknown name leaves the state unchanged;
   - `editRecord(id, RecordEdit)`: applies `maskNumbers` to title and description and leaves every other record untouched;
   - `reset()`.
 - Helpers:
   - `uncategorizedCount(records)`.
   - `parseAmountInput(text): number | null`. It strips spaces, including NBSP, then accepts `^[+-]?\d{1,12}([.,]\d{1,2})?$`. For example, `-12,34` → `-1234`, `12.3` → `1230`, `+5` → `500`, `1 234,56` → `123456`, and `12,345`, `abc` or an empty string → null.
-  - `validateRecordEdit(input)`, which returns per-field Polish errors. The date must be a real `YYYY-MM-DD`. The title must be 1–200 characters after trimming. The amount must parse. The description may be at most 2,000 characters.
+  - `validateRecordEdit(input: { date: string; title: string; amountText: string; description: string }): { errors: Partial<Record<"date" | "title" | "amount" | "description", string>>; edit?: RecordEdit }`. It returns per-field Polish errors, and `edit` (trimmed title, grosze from `parseAmountInput`) only when there are none. The date must be a real `YYYY-MM-DD`. The title must be 1–200 characters after trimming. The amount must parse. The description may be at most 2,000 characters.
 
 #### 7. Tests
 
@@ -397,7 +400,7 @@ Add the default category list and the pure review-state reducer that the island 
   - All rows invalid → `importBankFile` returns `no_valid_rows` with the summary.
   - The accounting invariant holds.
 - **`review-state.test.ts`:**
-  - `setCategory`, including rejecting an unknown name; `uncategorizedCount`; `reset`.
+  - `setCategory`, including an unknown name leaving the state unchanged; `uncategorizedCount`; `reset`.
   - `editRecord` masks `telefon 600 700 800` → `telefon 60*****00` and leaves other records unchanged.
   - The `parseAmountInput` cases; `validateRecordEdit` errors.
 - **`real-export.test.ts`:** also logs record, hold and rejected counts, with rejected counts per reason only, and asserts the accounting invariant.
@@ -487,13 +490,13 @@ Add the protected `/import` page and a dashboard link. Build the React island: f
 
 **Contract**:
 - `useReducer(reviewReducer)`.
-- `loadFile(file: File)` reads `file.arrayBuffer()` (`read_failed` on rejection) and calls `importBankFile`. It keeps either the summary or the file error, plus the summary that comes with `no_valid_rows`.
+- `loadFile(file: File)` first returns `too_large` when `file.size > MAX_FILE_BYTES`, so an oversized file is never read into memory. It then reads `file.arrayBuffer()` (`read_failed` on rejection) and calls `importBankFile`. It keeps either the summary or the file error, plus the summary that comes with `no_valid_rows`.
 - A `beforeunload` listener is registered only while records are loaded.
 - Exposes state, the actions and `uncategorizedCount`.
 
 #### 7. Review island
 
-**File**: `src/components/import/ImportReview.tsx`, plus `FilePicker.tsx`, `ImportSummary.tsx`, `RecordsTable.tsx`, `CategorySelect.tsx`, `EditRecordDialog.tsx` in `src/components/import/` (new)
+**File**: `src/components/import/ImportReview.tsx`, plus `FilePicker.tsx`, `ImportSummaryPanel.tsx`, `RecordsTable.tsx`, `CategorySelect.tsx`, `EditRecordDialog.tsx` in `src/components/import/` (new)
 
 **Intent**: The review screen from the Desired End State.
 
@@ -502,7 +505,7 @@ Add the protected `/import` page and a dashboard link. Build the React island: f
   - `<input type="file" accept=".csv,text/csv">` with a label.
   - A whole-file error shows as a red pill with the fixed message, reusing `@/components/auth/ServerError`.
   - With records loaded, a "Wczytaj inny plik" button resets after a `window.confirm`.
-- **`ImportSummary`:**
+- **`ImportSummaryPanel`** (named so it doesn't clash with the `ImportSummary` type):
   - Record count and `?` count.
   - When `skippedHolds > 0`: "Pominięto N blokad (transakcje oczekujące, pojawią się w kolejnym wyciągu)".
   - When there are rejected rows: a list of line number and Polish reason. It is also shown for `no_valid_rows`.
@@ -536,7 +539,7 @@ Add the protected `/import` page and a dashboard link. Build the React island: f
 - Anonymous `/import` redirects to sign-in and, after signing in, returns to `/import`; the dashboard link opens it
 - Uploading the sample shows 93 records, all `?`; dates, amounts and titles match the file on spot-checked rows (e.g. lines 3, 5, 46, 94); numbers are masked
 - Picking categories lowers the `?` count; the special categories appear in their own group
-- The edit dialog changes date, title, amount and description; a typed 9-digit phone number is masked on save; invalid date or amount and an empty title show inline errors
+- The edit dialog changes date, title, amount and description; a typed 9-digit phone number (contiguous or space-separated) is masked on save; invalid date or amount and an empty title show inline errors
 - A UTF-8 re-saved copy of the sample shows the same 93 records; the damaged U+FFFD copy shows the damaged-file message; an `.xlsx`, PDF or other CSV shows the wrong-format message
 - A copy of the sample with one row changed to `Blokada` and one row's amount broken shows 91 records, the holds notice and the rejected line with its reason
 - Reloading or leaving with records loaded asks for confirmation
@@ -586,10 +589,11 @@ Cover `/import` in the smoke test, document the import module and test command, 
 **Intent**: Record the user's decisions that knowingly narrow the "Import is exact" guardrail, so S-03 and later readers don't treat them as bugs.
 
 **Contract**: A dated `> Revised 2026-12-20 (S-02):` note under `### Guardrails`:
-- the import masks numbers of 6+ digits in title and description;
+- the import masks numbers of 6+ digits in title and description; a number split by `-` (e.g. `600-700-800`) is not masked, so one typed in an edit is stored as typed;
 - the title is derived (merchant or counterparty, else the type);
 - pending holds (`Blokada`) are skipped with a visible count;
 - unreadable rows are skipped with a visible list of line numbers;
+- `Data waluty` and `Saldo po transakcji` are not imported;
 - amount and date are never changed.
 
 #### 4. Production rollout
@@ -721,7 +725,7 @@ None. No table, no migration and no stored data. Rollback is a Worker version ro
 - [ ] 3.6 Anonymous `/import` redirects to sign-in and, after signing in, returns to `/import`; the dashboard link opens it
 - [ ] 3.7 Uploading the sample shows 93 records, all `?`; dates, amounts and titles match the file on spot-checked rows (e.g. lines 3, 5, 46, 94); numbers are masked
 - [ ] 3.8 Picking categories lowers the `?` count; the special categories appear in their own group
-- [ ] 3.9 The edit dialog changes date, title, amount and description; a typed 9-digit phone number is masked on save; invalid date or amount and an empty title show inline errors
+- [ ] 3.9 The edit dialog changes date, title, amount and description; a typed 9-digit phone number (contiguous or space-separated) is masked on save; invalid date or amount and an empty title show inline errors
 - [ ] 3.10 A UTF-8 re-saved copy of the sample shows the same 93 records; the damaged U+FFFD copy shows the damaged-file message; an `.xlsx`, PDF or other CSV shows the wrong-format message
 - [ ] 3.11 A copy of the sample with one row changed to `Blokada` and one row's amount broken shows 91 records, the holds notice and the rejected line with its reason
 - [ ] 3.12 Reloading or leaving with records loaded asks for confirmation

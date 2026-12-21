@@ -1,9 +1,9 @@
 ---
 change_id: csv-import-review
 title: Import a bank CSV and review every record
-status: planned
+status: plan_reviewed
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 archived_at: null
 ---
 
