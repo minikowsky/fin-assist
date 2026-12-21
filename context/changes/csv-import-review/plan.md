@@ -684,16 +684,16 @@ None. No table, no migration and no stored data. Rollback is a Worker version ro
 
 #### Automated
 
-- [x] 1.1 Unit tests pass: `npm test` (fixture, encoding variants, format variants and rejections)
-- [x] 1.2 Linting passes: `npm run lint`
-- [x] 1.3 Type checking passes: `npx astro check`
-- [x] 1.4 Production build passes: `npm run build`
-- [x] 1.5 A single Vite version is installed: `npm ls vite`
-- [ ] 1.6 The CI `ci` job runs `npm test` and is green on the PR
+- [x] 1.1 Unit tests pass: `npm test` (fixture, encoding variants, format variants and rejections) — 5fd6ac8
+- [x] 1.2 Linting passes: `npm run lint` — 5fd6ac8
+- [x] 1.3 Type checking passes: `npx astro check` — 5fd6ac8
+- [x] 1.4 Production build passes: `npm run build` — 5fd6ac8
+- [x] 1.5 A single Vite version is installed: `npm ls vite` — 5fd6ac8
+- [x] 1.6 The CI `ci` job runs `npm test` and is green on the PR — 5fd6ac8
 
 #### Manual
 
-- [ ] 1.7 👤 `BANK_CSV_PATH=<unmodified real export> npm test` passes the file-level checks and prints only counts
+- [x] 1.7 👤 `BANK_CSV_PATH=<unmodified real export> npm test` passes the file-level checks and prints only counts — 5fd6ac8
 
 ### Phase 2: Record mapping and masking
 
