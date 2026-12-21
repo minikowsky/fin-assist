@@ -3,7 +3,7 @@ project: fin-assist
 version: 1
 status: draft
 created: 2026-11-02
-updated: 2026-12-20
+updated: 2026-12-21
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -43,7 +43,7 @@ Categorizing expenses by hand costs the user and their family about an hour a mo
 | ---- | ----- | --------------------------- | ----------------------------------------------------------------------------------------- | ------------- | --------------------------------------- | -------- |
 | F-01 | #1    | user-data-isolation         | (foundation) migrations reach production safely; a two-user isolation check exists      | —             | Success Criteria §Guardrails, Access Control §Visibility | done |
 | S-01 | #2    | open-signup-and-return      | sign up in production, confirm email, log in back to the requested page, log out          | —             | FR-001, FR-002, FR-003, Access Control, NFR (Polish UI) | done |
-| S-02 | #3    | csv-import-review           | upload the bank CSV and review/edit every record, picking categories from a default list  | —             | US-01, FR-007, FR-008, FR-009           | planning |
+| S-02 | #3    | csv-import-review           | upload the bank CSV and review/edit every record, picking categories from a default list  | —             | US-01, FR-007, FR-008, FR-009           | in-progress |
 | S-03 | #4    | first-saved-expense-set     | name and save the reviewed set and see it in the dashboard list                           | F-01, S-02    | US-01, FR-010, FR-011                   | proposed |
 | S-04 | #5    | categorization-rules        | write text → category rules that pre-fill matching records on the next import             | F-01, S-02    | US-01, FR-006                           | proposed |
 | S-05 | #6    | ai-category-predictions     | see AI-predicted categories on records no rule matched (`?` when not confident)           | S-04          | US-01, FR-008, NFR (prediction privacy) | proposed |
@@ -117,7 +117,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - Exact CSV format: encoding, delimiter, columns, and how income, refunds and own-account transfers can be told apart. Owner: user (provides the sample). Block: no.
 - **Risk:** Highest-uncertainty slice on the north-star path. The "import is exact" guardrail (no record dropped, duplicated or altered) has to hold for real bank exports, not hand-made fixtures.
-- **Status:** planning
+- **Status:** in-progress
 
 ### S-03: Save a named set and see it on the dashboard
 
