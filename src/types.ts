@@ -1,7 +1,7 @@
 import type { RowRejectReason } from "@/lib/import/import-errors";
 
 // One transaction from the bank file, as the review shows it. `id` (`line-<n>`) and `line` are review-only; the
-// other five fields are what S-03 saves. Title and description are already masked.
+// other five fields are what S-03 saves. Title and details are already masked.
 export interface ImportedRecord {
   id: string;
   line: number;
@@ -10,7 +10,7 @@ export interface ImportedRecord {
   title: string;
   // Signed integer grosze, computed from the text without floats.
   amountGrosze: number;
-  description: string;
+  details: string;
   // A `DEFAULT_CATEGORIES` name; `null` is shown as `?`.
   category: string | null;
 }
@@ -33,5 +33,5 @@ export interface RecordEdit {
   date: string;
   title: string;
   amountGrosze: number;
-  description: string;
+  details: string;
 }

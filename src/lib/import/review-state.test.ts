@@ -16,7 +16,7 @@ function record(line: number): ImportedRecord {
     date: "2026-10-31",
     title: "Sklep",
     amountGrosze: -5899,
-    description: "Płatność kartą | Tytuł: 00***********89",
+    details: "Płatność kartą\nTytuł: 00***********89",
     category: null,
   };
 }
@@ -60,7 +60,7 @@ describe("reviewReducer", () => {
     );
   });
 
-  it("applies an edit, re-masks title and description, and leaves the other records untouched", () => {
+  it("applies an edit, re-masks title and details, and leaves the other records untouched", () => {
     const categorized = reviewReducer(loaded, { type: "setCategory", id: "line-3", category: "Zdrowie" });
     const edited = reviewReducer(categorized, {
       type: "editRecord",
@@ -69,7 +69,7 @@ describe("reviewReducer", () => {
         date: "2026-11-02",
         title: "Apteka 123456789",
         amountGrosze: 1234,
-        description: "telefon 600 700 800",
+        details: "telefon 600 700 800",
       },
     });
     expect(edited.summary?.records[1]).toEqual({
@@ -78,7 +78,7 @@ describe("reviewReducer", () => {
       date: "2026-11-02",
       title: "Apteka 12*****89",
       amountGrosze: 1234,
-      description: "telefon 60*****00",
+      details: "telefon 60*****00",
       category: "Zdrowie",
     });
     expect(edited.summary?.records[0]).toBe(categorized.summary?.records[0]);
@@ -86,7 +86,7 @@ describe("reviewReducer", () => {
   });
 
   it("leaves the state unchanged when editing an unknown id", () => {
-    const edit = { date: "2026-11-02", title: "X", amountGrosze: 1, description: "" };
+    const edit = { date: "2026-11-02", title: "X", amountGrosze: 1, details: "" };
     expect(reviewReducer(loaded, { type: "editRecord", id: "line-99", edit })).toBe(loaded);
   });
 });
@@ -123,14 +123,14 @@ describe("parseAmountInput", () => {
 });
 
 describe("validateRecordEdit", () => {
-  const valid = { date: "2026-10-31", title: "  Sklep  ", amountText: "-12,34", description: "Opis" };
+  const valid = { date: "2026-10-31", title: "  Sklep  ", amountText: "-12,34", details: "Szczegóły" };
 
   it("returns the edit with a trimmed title and grosze when there are no errors", () => {
     expect(validateRecordEdit(valid)).toEqual({
       errors: {},
-      edit: { date: "2026-10-31", title: "Sklep", amountGrosze: -1234, description: "Opis" },
+      edit: { date: "2026-10-31", title: "Sklep", amountGrosze: -1234, details: "Szczegóły" },
     });
-    expect(validateRecordEdit({ ...valid, title: "x".repeat(200), description: "y".repeat(2000) }).edit).toBeDefined();
+    expect(validateRecordEdit({ ...valid, title: "x".repeat(200), details: "y".repeat(2000) }).edit).toBeDefined();
   });
 
   it("rejects an empty, malformed or impossible date", () => {
@@ -150,13 +150,13 @@ describe("validateRecordEdit", () => {
     expect(validateRecordEdit({ ...valid, amountText: "12,345" }).errors.amount).toMatch(/\S/);
   });
 
-  it("rejects a description over 2000 characters", () => {
-    expect(validateRecordEdit({ ...valid, description: "y".repeat(2001) }).errors.description).toContain("2000");
+  it("rejects details over 2000 characters", () => {
+    expect(validateRecordEdit({ ...valid, details: "y".repeat(2001) }).errors.details).toContain("2000");
   });
 
   it("reports every invalid field at once and no edit", () => {
-    const result = validateRecordEdit({ date: "", title: "", amountText: "abc", description: "y".repeat(2001) });
-    expect(Object.keys(result.errors).sort()).toEqual(["amount", "date", "description", "title"]);
+    const result = validateRecordEdit({ date: "", title: "", amountText: "abc", details: "y".repeat(2001) });
+    expect(Object.keys(result.errors).sort()).toEqual(["amount", "date", "details", "title"]);
     expect(result.edit).toBeUndefined();
   });
 });

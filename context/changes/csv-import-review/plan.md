@@ -2,7 +2,7 @@
 
 ## Overview
 
-Roadmap S-02 (issue #3, US-01, FR-007–FR-009): a signed-in user picks their bank's CSV export (PKO BP iPKO "historia rachunku") on a new `/import` page. The browser decodes, parses and masks it, and shows every record (date, title, amount, description) on a review screen with category `?`. The user can edit any record and pick a category from a default list that includes three special categories. A file in any other format is rejected with an error. Nothing is saved; saving a named set is S-03.
+Roadmap S-02 (issue #3, US-01, FR-007–FR-009): a signed-in user picks their bank's CSV export (PKO BP iPKO "historia rachunku") on a new `/import` page. The browser decodes, parses and masks it, and shows every record (date, title, amount, details) on a review screen with category `?`. The user can edit any record and pick a category from a default list that includes three special categories. A file in any other format is rejected with an error. Nothing is saved; saving a named set is S-03.
 
 Everything runs in the browser, because the user requires that sensitive numbers be masked on the client before any data leaves it. The raw file is never uploaded.
 
@@ -28,8 +28,8 @@ Everything runs in the browser, because the user requires that sensitive numbers
 A signed-in user opens `/import`, either from a link on the dashboard or directly; an anonymous visitor is sent to sign in and back. They choose the bank CSV and see:
 
 - a summary: number of records, number still `?`, a notice of skipped pending holds, and a list of rejected rows with line numbers and reasons;
-- a table of every valid record in file order: date (`dd.mm.yyyy`), title, amount (`-12,34 zł`), description and a category picker. Every category starts as `?`;
-- an `Edytuj` dialog per row for date, title, amount and description, with validation. Edited title and description text is masked again on save.
+- a table of every valid record in file order: date (`dd.mm.yyyy`), title, amount (`-12,34 zł`), details and a category picker. Every category starts as `?`;
+- an `Edytuj` dialog per row for date, title, amount and details, with validation. Edited title and details text is masked again on save.
 
 These files are rejected outright with a fixed Polish message, and no review screen is shown:
 - a file in another format;
@@ -38,7 +38,7 @@ These files are rejected outright with a fixed Polish message, and no review scr
 - a file over 1 MB or over 2,000 rows;
 - a file with no valid rows.
 
-Leaving the page while a review is open triggers the browser's leave confirmation. Unit tests prove the parse is exact against the real sample: 93 records, with amounts and dates identical to the file. They also prove that no title or description holds an unmasked number of 6 or more digits.
+Leaving the page while a review is open triggers the browser's leave confirmation. Unit tests prove the parse is exact against the real sample: 93 records, with amounts and dates identical to the file. They also prove that no title or details holds an unmasked number of 6 or more digits.
 
 ### Key Discoveries:
 
@@ -53,7 +53,7 @@ Leaving the page while a review is open triggers the browser's leave confirmatio
 
 ## What We're NOT Doing
 
-- **Saving or naming a set**, any database table, migration or API endpoint. That is S-03, which persists `date`, `title`, `amountGrosze`, `description` and `category` exactly as reviewed.
+- **Saving or naming a set**, any database table, migration or API endpoint. That is S-03, which persists `date`, `title`, `amountGrosze`, `details` and `category` exactly as reviewed.
 - **Categorization rules (S-04), AI predictions (S-05) and automatic detection of income, refunds or transfers.** Every record starts as `?`.
 - **A per-user category list (S-06).** The default list is a code constant.
 - **Adding, deleting or splitting records during review**, and bulk category assignment.
@@ -64,14 +64,14 @@ Leaving the page while a review is open triggers the browser's leave confirmatio
 - **Server-side parsing, an upload endpoint and multipart support in the smoke test.**
 - **An app header, navigation redesign or Account page.** Plain links only.
 - **React component tests.** The island is verified by hand; its logic is unit-tested through the pure reducer.
-- **Using `Data waluty`, `Saldo po transakcji` or `Oryginalna kwota operacji`** as record fields. `Data waluty` and `Saldo po transakcji` are dropped; `Oryginalna kwota operacji` stays readable inside the description.
+- **Using `Data waluty`, `Saldo po transakcji` or `Oryginalna kwota operacji`** as record fields. `Data waluty` and `Saldo po transakcji` are dropped; `Oryginalna kwota operacji` stays readable inside the details.
 - **Adding `npm test` to the Workers Builds build command.** CI gates every PR into `master`.
 
 ## Implementation Approach
 
 Pure modules come first, then UI, then rollout. Phases 1–2 build framework-free modules in `src/lib/import/`, with no `astro:` imports, unit-tested with Vitest against a byte-exact copy of the real sample. Phase 1 owns the file-level contract: decode, parse, reject other formats. Phase 2 owns the record-level contract: map rows, mask, derive titles, keep the review state. Phase 3 wires those modules into a React island on a protected page. Phase 4 adds smoke coverage, docs, the PRD note and the production rollout behind the Workers Paid gate.
 
-The import's output is defined, not copied. Amount and date are exact. The title is derived by a documented rule. The description is the transaction type plus every fragment. Title and description are masked. Holds and unreadable rows are skipped visibly. Phase 4 records these as deliberate exceptions to the PRD's "import is exact" guardrail.
+The import's output is defined, not copied. Amount and date are exact. The title is derived by a documented rule. The details are the transaction type plus every fragment. Title and details are masked. Holds and unreadable rows are skipped visibly. Phase 4 records these as deliberate exceptions to the PRD's "import is exact" guardrail.
 
 ## Critical Implementation Details
 
@@ -231,7 +231,7 @@ Add Vitest with a CI step. Commit the sample as a protected fixture. Build the f
 Turn data rows into review records:
 - exact date and amount;
 - derived title;
-- description built from the type and fragments;
+- details built from the type and fragments;
 - masking of 6+ digit numbers;
 - skipped holds and listed invalid rows.
 
@@ -246,14 +246,14 @@ Add the default category list and the pure review-state reducer that the island 
 **Intent**: The record shape is the contract S-03 persists, so it is declared once, where CLAUDE.md puts DTOs.
 
 **Contract**:
-- `ImportedRecord { id: string; line: number; date: string; title: string; amountGrosze: number; description: string; category: string | null }`.
+- `ImportedRecord { id: string; line: number; date: string; title: string; amountGrosze: number; details: string; category: string | null }`.
   - `date` is `YYYY-MM-DD`.
   - `amountGrosze` is a signed integer.
   - `category: null` is shown as `?`.
   - `id` (`line-<n>`) and `line` are review-only; the other five fields are what S-03 saves.
 - `RejectedRow { line: number; reason: RowRejectReason }`.
 - `ImportSummary { records: ImportedRecord[]; skippedHolds: number; rejectedRows: RejectedRow[]; dataRowCount: number }`.
-- `RecordEdit { date: string; title: string; amountGrosze: number; description: string }`.
+- `RecordEdit { date: string; title: string; amountGrosze: number; details: string }`.
 
 #### 2. Masking
 
@@ -327,11 +327,11 @@ Add the default category list and the pure review-state reducer that the island 
   6. `Waluta` ≠ `PLN` → `unsupported_currency`.
 - Fragments: cells from index 6 on, trimmed, empty ones dropped.
 - `title = maskNumbers(deriveTitle(type, fragments).text)`.
-- `description = maskNumbers([type, ...fragments].join(" | "))`.
+- `details = maskNumbers([type, ...fragments].join("\n"))`, one detail per line.
 - `category = null`.
 - Invariant: `records.length + skippedHolds + rejectedRows.length === dataRowCount`.
 - `import-errors.ts` gains a closed `ROW_REJECT_MESSAGES` map: `missing_fields`, `missing_type`, `invalid_date`, `invalid_amount`, `unsupported_currency`.
-- Sample description, line 3: `Płatność kartą | Tytuł: 00**************************89 | Lokalizacja: Adres: PIEK CUK. BINDRICH SP. Miasto: Kielce Kraj: POLSKA | Data wykonania operacji: 2026-10-30 | Oryginalna kwota operacji: 124.00 | Numer karty: 12************34`.
+- Sample details, line 3 (`\n` is a line break): `Płatność kartą\nTytuł: 00**************************89\nLokalizacja: Adres: PIEK CUK. BINDRICH SP. Miasto: Kielce Kraj: POLSKA\nData wykonania operacji: 2026-10-30\nOryginalna kwota operacji: 124.00\nNumer karty: 12************34`.
 
 **File**: `src/lib/import/import-bank-file.ts` (new)
 
@@ -363,12 +363,12 @@ Add the default category list and the pure review-state reducer that the island 
 - `reviewReducer(state: ReviewState, action)`, with `ReviewState = { summary: ImportSummary | null }`. The file error lives in the hook, not here. Actions:
   - `load(summary)`;
   - `setCategory(id, category | null)`: the category must be a `DEFAULT_CATEGORIES` name or null; an unknown name leaves the state unchanged;
-  - `editRecord(id, RecordEdit)`: applies `maskNumbers` to title and description and leaves every other record untouched;
+  - `editRecord(id, RecordEdit)`: applies `maskNumbers` to title and details and leaves every other record untouched;
   - `reset()`.
 - Helpers:
   - `uncategorizedCount(records)`.
   - `parseAmountInput(text): number | null`. It strips spaces, including NBSP, then accepts `^[+-]?\d{1,12}([.,]\d{1,2})?$`. For example, `-12,34` → `-1234`, `12.3` → `1230`, `+5` → `500`, `1 234,56` → `123456`, and `12,345`, `abc` or an empty string → null.
-  - `validateRecordEdit(input: { date: string; title: string; amountText: string; description: string }): { errors: Partial<Record<"date" | "title" | "amount" | "description", string>>; edit?: RecordEdit }`. It returns per-field Polish errors, and `edit` (trimmed title, grosze from `parseAmountInput`) only when there are none. The date must be a real `YYYY-MM-DD`. The title must be 1–200 characters after trimming. The amount must parse. The description may be at most 2,000 characters.
+  - `validateRecordEdit(input: { date: string; title: string; amountText: string; details: string }): { errors: Partial<Record<"date" | "title" | "amount" | "details", string>>; edit?: RecordEdit }`. It returns per-field Polish errors, and `edit` (trimmed title, grosze from `parseAmountInput`) only when there are none. The date must be a real `YYYY-MM-DD`. The title must be 1–200 characters after trimming. The amount must parse. The details may be at most 2,000 characters.
 
 #### 7. Tests
 
@@ -388,8 +388,8 @@ Add the default category list and the pure review-state reducer that the island 
   - 93 records, 0 holds, 0 rejected, ids unique, file order kept.
   - Every `amountGrosze` equals that row's `Kwota` as integer grosze: 8 positive, 85 negative.
   - Every `date` equals `Data operacji`.
-  - No title or description matches `/\d{6,}/`.
-  - The line-3 description above.
+  - No title or details matches `/\d{6,}/`.
+  - The line-3 details above.
 - **`bank-records.test.ts`, hand-made rows:**
   - A `Blokada` row with an empty date is counted as a hold, not rejected.
   - An empty date on another type → `invalid_date`; so does `2026-02-30`.
@@ -411,7 +411,7 @@ Add the default category list and the pure review-state reducer that the island 
 
 - Unit tests pass: `npm test` (masking table and idempotency, title rules, fixture mapping, hand-made row rules, review-state)
 - Fixture mapping yields 93 records with 8 positive and 85 negative amounts, 0 holds and 0 rejected rows (test)
-- No title or description mapped from the fixture contains a run of 6+ digits (test)
+- No title or details mapped from the fixture contains a run of 6+ digits (test)
 - Linting passes: `npm run lint`
 - Type checking passes: `npx astro check`
 - Production build passes: `npm run build`
@@ -510,16 +510,16 @@ Add the protected `/import` page and a dashboard link. Build the React island: f
   - When `skippedHolds > 0`: "Pominięto N blokad (transakcje oczekujące, pojawią się w kolejnym wyciągu)".
   - When there are rejected rows: a list of line number and Polish reason. It is also shown for `no_valid_rows`.
 - **`RecordsTable`:**
-  - Columns Data, Tytuł, Kwota, Opis, Kategoria, plus an `Edytuj` button.
+  - Columns Data, Tytuł, Kwota, Kategoria, plus an `Edytuj` button.
   - The amount is formatted, with a visual difference between negative and positive.
-  - Long descriptions are truncated, with the full masked text available as a tooltip or `title`.
+  - Clicking a record opens its full masked details ("Szczegóły transakcji") under it, across the whole table width.
   - Rows are memoized, so one change does not re-render every row.
 - **`CategorySelect`:**
   - The trigger shows `?` when the category is null.
   - Groups "Wydatki" and "Specjalne" from `DEFAULT_CATEGORIES`.
   - `aria-label` "Kategoria: <title>".
 - **`EditRecordDialog`:**
-  - Fields: date (`type="date"`), title, amount (text, Polish format) and description (textarea).
+  - Fields: date (`type="date"`), title, amount (text, Polish format) and details (textarea).
   - Errors from `validateRecordEdit` appear inline.
   - "Zapisz" dispatches `editRecord`, which re-masks. "Anuluj" discards.
 - **Polish copy throughout.** No save button: S-03 adds it.
@@ -539,7 +539,7 @@ Add the protected `/import` page and a dashboard link. Build the React island: f
 - Anonymous `/import` redirects to sign-in and, after signing in, returns to `/import`; the dashboard link opens it
 - Uploading the sample shows 93 records, all `?`; dates, amounts and titles match the file on spot-checked rows (e.g. lines 3, 5, 46, 94); numbers are masked
 - Picking categories lowers the `?` count; the special categories appear in their own group
-- The edit dialog changes date, title, amount and description; a typed 9-digit phone number (contiguous or space-separated) is masked on save; invalid date or amount and an empty title show inline errors
+- The edit dialog changes date, title, amount and details; a typed 9-digit phone number (contiguous or space-separated) is masked on save; invalid date or amount and an empty title show inline errors
 - A UTF-8 re-saved copy of the sample shows the same 93 records; the damaged U+FFFD copy shows the damaged-file message; an `.xlsx`, PDF or other CSV shows the wrong-format message
 - A copy of the sample with one row changed to `Blokada` and one row's amount broken shows 91 records, the holds notice and the rejected line with its reason
 - Reloading or leaving with records loaded asks for confirmation
@@ -589,7 +589,7 @@ Cover `/import` in the smoke test, document the import module and test command, 
 **Intent**: Record the user's decisions that knowingly narrow the "Import is exact" guardrail, so S-03 and later readers don't treat them as bugs.
 
 **Contract**: A dated `> Revised 2026-12-20 (S-02):` note under `### Guardrails`:
-- the import masks numbers of 6+ digits in title and description; a number split by `-` (e.g. `600-700-800`) is not masked, so one typed in an edit is stored as typed;
+- the import masks numbers of 6+ digits in title and details; a number split by `-` (e.g. `600-700-800`) is not masked, so one typed in an edit is stored as typed;
 - the title is derived (merchant or counterparty, else the type);
 - pending holds (`Blokada`) are skipped with a visible count;
 - unreadable rows are skipped with a visible list of line numbers;
@@ -650,8 +650,8 @@ Cover `/import` in the smoke test, document the import module and test command, 
 ### Manual Testing Steps:
 
 1. Sign out, open `/import`, sign in, and land back on `/import`.
-2. Upload the sample, then spot-check lines 3, 5, 46 and 94 against the file: date, amount, title, masked description.
-3. Categorize a few records and watch the `?` count drop. Edit a record, type a phone number into the description, save, and see it masked.
+2. Upload the sample, then spot-check lines 3, 5, 46 and 94 against the file: date, amount, title, masked details.
+3. Categorize a few records and watch the `?` count drop. Edit a record, type a phone number into the details, save, and see it masked.
 4. Upload a UTF-8 re-save, the damaged copy, an `.xlsx`, and a copy with a `Blokada` row and a bad row. Check each message, notice and list.
 5. Reload with records loaded and confirm the browser asks.
 
@@ -699,37 +699,37 @@ None. No table, no migration and no stored data. Rollback is a Worker version ro
 
 #### Automated
 
-- [x] 2.1 Unit tests pass: `npm test` (masking table and idempotency, title rules, fixture mapping, hand-made row rules, review-state)
-- [x] 2.2 Fixture mapping yields 93 records with 8 positive and 85 negative amounts, 0 holds and 0 rejected rows (test)
-- [x] 2.3 No title or description mapped from the fixture contains a run of 6+ digits (test)
-- [x] 2.4 Linting passes: `npm run lint`
-- [x] 2.5 Type checking passes: `npx astro check`
-- [x] 2.6 Production build passes: `npm run build`
+- [x] 2.1 Unit tests pass: `npm test` (masking table and idempotency, title rules, fixture mapping, hand-made row rules, review-state) — 8d8d23f
+- [x] 2.2 Fixture mapping yields 93 records with 8 positive and 85 negative amounts, 0 holds and 0 rejected rows (test) — 8d8d23f
+- [x] 2.3 No title or details mapped from the fixture contains a run of 6+ digits (test) — 8d8d23f
+- [x] 2.4 Linting passes: `npm run lint` — 8d8d23f
+- [x] 2.5 Type checking passes: `npx astro check` — 8d8d23f
+- [x] 2.6 Production build passes: `npm run build` — 8d8d23f
 
 #### Manual
 
-- [x] 2.7 👤 `BANK_CSV_PATH=<unmodified real export> npm test` reports 0 rejected rows, and records + holds = data rows
+- [x] 2.7 👤 `BANK_CSV_PATH=<unmodified real export> npm test` reports 0 rejected rows, and records + holds = data rows — 8d8d23f
 
 ### Phase 3: Import page and review screen
 
 #### Automated
 
-- [ ] 3.1 Unit tests pass: `npm test`
-- [ ] 3.2 Linting passes: `npm run lint`
-- [ ] 3.3 Type checking passes: `npx astro check`
-- [ ] 3.4 Production build passes: `npm run build`
-- [ ] 3.5 Existing smoke still passes against the preview: `npm run preview` + `npm run smoke`
+- [x] 3.1 Unit tests pass: `npm test`
+- [x] 3.2 Linting passes: `npm run lint`
+- [x] 3.3 Type checking passes: `npx astro check`
+- [x] 3.4 Production build passes: `npm run build`
+- [x] 3.5 Existing smoke still passes against the preview: `npm run preview` + `npm run smoke`
 
 #### Manual
 
-- [ ] 3.6 Anonymous `/import` redirects to sign-in and, after signing in, returns to `/import`; the dashboard link opens it
-- [ ] 3.7 Uploading the sample shows 93 records, all `?`; dates, amounts and titles match the file on spot-checked rows (e.g. lines 3, 5, 46, 94); numbers are masked
-- [ ] 3.8 Picking categories lowers the `?` count; the special categories appear in their own group
-- [ ] 3.9 The edit dialog changes date, title, amount and description; a typed 9-digit phone number (contiguous or space-separated) is masked on save; invalid date or amount and an empty title show inline errors
-- [ ] 3.10 A UTF-8 re-saved copy of the sample shows the same 93 records; the damaged U+FFFD copy shows the damaged-file message; an `.xlsx`, PDF or other CSV shows the wrong-format message
-- [ ] 3.11 A copy of the sample with one row changed to `Blokada` and one row's amount broken shows 91 records, the holds notice and the rejected line with its reason
-- [ ] 3.12 Reloading or leaving with records loaded asks for confirmation
-- [ ] 3.13 Dialog, select and table are readable in the dark styling in Chrome and Firefox (plus Edge and Safari where available)
+- [x] 3.6 Anonymous `/import` redirects to sign-in and, after signing in, returns to `/import`; the dashboard link opens it
+- [x] 3.7 Uploading the sample shows 93 records, all `?`; dates, amounts and titles match the file on spot-checked rows (e.g. lines 3, 5, 46, 94); numbers are masked
+- [x] 3.8 Picking categories lowers the `?` count; the special categories appear in their own group
+- [x] 3.9 The edit dialog changes date, title, amount and details; a typed 9-digit phone number (contiguous or space-separated) is masked on save; invalid date or amount and an empty title show inline errors
+- [x] 3.10 A UTF-8 re-saved copy of the sample shows the same 93 records; the damaged U+FFFD copy shows the damaged-file message; an `.xlsx`, PDF or other CSV shows the wrong-format message
+- [x] 3.11 A copy of the sample with one row changed to `Blokada` and one row's amount broken shows 91 records, the holds notice and the rejected line with its reason
+- [x] 3.12 Reloading or leaving with records loaded asks for confirmation
+- [x] 3.13 Dialog, select and table are readable in the dark styling in Chrome and Firefox (plus Edge and Safari where available)
 
 ### Phase 4: Smoke test, docs and production rollout
 

@@ -5,13 +5,13 @@
 
 ## What & Why
 
-Roadmap S-02 (US-01, FR-007–FR-009). A signed-in user uploads their bank's CSV export and sees every record (date, title, amount, description) on a review screen with category `?`. They can edit any record and pick a category from a default list that includes special categories. Any other format is rejected. Together with S-03 (save a named set), this is the north-star flow: bank CSV in, categorized set out.
+Roadmap S-02 (US-01, FR-007–FR-009). A signed-in user uploads their bank's CSV export and sees every record (date, title, amount, details) on a review screen with category `?`. They can edit any record and pick a category from a default list that includes special categories. Any other format is rejected. Together with S-03 (save a named set), this is the north-star flow: bank CSV in, categorized set out.
 
 ## Starting Point
 
 The app has auth, a placeholder dashboard and one shadcn component. There is no CSV parsing, no test runner, no shared types and no domain data. The research established the real export format from an anonymized sample:
 - Windows-1250, comma-delimited, quoted fields;
-- 7 named columns plus 4–6 description fragments;
+- 7 named columns plus 4–6 details fragments;
 - a signed dot-decimal `Kwota`;
 - pending `Blokada` holds in real exports.
 
@@ -21,7 +21,7 @@ On a protected `/import` page, the user picks the CSV. The browser decodes, pars
 - the summary gives the record count, the `?` count, skipped holds and rejected rows with line numbers;
 - each row has a category picker and an edit dialog.
 
-Unit tests prove the import is exact against the real sample: 93 records, amounts and dates identical to the file. They also prove that no title or description keeps an unmasked number of 6 or more digits.
+Unit tests prove the import is exact against the real sample: 93 records, amounts and dates identical to the file. They also prove that no title or details keeps an unmasked number of 6 or more digits.
 
 ## Key Decisions Made
 
@@ -31,7 +31,7 @@ Unit tests prove the import is exact against the real sample: 93 records, amount
 | Masking | Numbers with 6+ digits (space-separated groups and the bank's `*` count) → `12****56` style, length kept, spaces dropped | Hides card, phone and account numbers and PESEL while dates, amounts and store numbers stay readable | Plan |
 | When masking runs | When the file is parsed, and again on every edit | Unmasked numbers never sit in app state, so S-03 and S-05 can't leak them | Plan |
 | Title | Merchant (`Lokalizacja: Adres:`), else counterparty name, else transaction type | The CSV has no title column, and `Tytuł` is digits-only in 70 of 91 rows | Research + Plan |
-| Description | Transaction type + every fragment, ends trimmed, joined with ` \| ` | Keeps every word S-04 rules and S-05 could match, including the type | Plan |
+| Details | Transaction type + every fragment, ends trimmed, joined with a line break | Keeps every word S-04 rules and S-05 could match, including the type | Plan |
 | Date | `Data operacji` (booking date) | Matches how the export period is filtered | Plan |
 | Amount | Signed integer grosze, computed with string arithmetic | Exact, with no float rounding, for S-03 and S-07 | Research |
 | Encoding | Strict UTF-8 first, else Windows-1250; `�` in the text → rejected as damaged | Handles editor re-saves the way four third-party parsers do | Research |
@@ -70,9 +70,9 @@ Unit tests prove the import is exact against the real sample: 93 records, amount
 3. RFC 4180 parse;
 4. header check on the first 7 cells;
 5. row cap;
-6. per-row mapping: holds skipped, invalid rows listed, title derived, description built, both masked.
+6. per-row mapping: holds skipped, invalid rows listed, title derived, details built, both masked.
 
-The result is an `ImportSummary` held by a pure `reviewReducer`, which `useImportReview` wires to React. `ImportedRecord` in `src/types.ts` is the contract S-03 will persist: date, title, amountGrosze, description, category.
+The result is an `ImportSummary` held by a pure `reviewReducer`, which `useImportReview` wires to React. `ImportedRecord` in `src/types.ts` is the contract S-03 will persist: date, title, amountGrosze, details, category.
 
 ## Phases at a Glance
 

@@ -73,17 +73,17 @@ describe("mapBankRows on the fixture", () => {
     });
   });
 
-  it("leaves no run of 6 or more digits in any title or description", () => {
+  it("leaves no run of 6 or more digits in any title or details", () => {
     for (const record of summary.records) {
       expect(record.title).not.toMatch(/\d{6,}/);
-      expect(record.description).not.toMatch(/\d{6,}/);
+      expect(record.details).not.toMatch(/\d{6,}/);
     }
   });
 
-  it("builds the description from the type and fragments, masked", () => {
+  it("builds the details from the type and fragments, one per line, masked", () => {
     const line3 = summary.records.find((record) => record.line === 3);
-    expect(line3?.description).toBe(
-      "Płatność kartą | Tytuł: 00**************************89 | Lokalizacja: Adres: PIEK CUK. BINDRICH SP. Miasto: Kielce Kraj: POLSKA | Data wykonania operacji: 2026-10-30 | Oryginalna kwota operacji: 124.00 | Numer karty: 12************34",
+    expect(line3?.details).toBe(
+      "Płatność kartą\nTytuł: 00**************************89\nLokalizacja: Adres: PIEK CUK. BINDRICH SP. Miasto: Kielce Kraj: POLSKA\nData wykonania operacji: 2026-10-30\nOryginalna kwota operacji: 124.00\nNumer karty: 12************34",
     );
     expect(line3?.title).toBe("PIEK CUK. BINDRICH SP.");
   });
@@ -110,7 +110,7 @@ describe("mapBankRows row rules", () => {
         date: "2026-10-31",
         title: "Sklep",
         amountGrosze: -5899,
-        description: "Płatność kartą | Tytuł: 00***********89 | Lokalizacja: Adres: Sklep Miasto: Kielce",
+        details: "Płatność kartą\nTytuł: 00***********89\nLokalizacja: Adres: Sklep Miasto: Kielce",
         category: null,
       },
     ]);
@@ -121,7 +121,7 @@ describe("mapBankRows row rules", () => {
       { line: 2, fields: cells({ date: " 2026-10-31 ", type: " Przelew ", amount: " +1.50 ", currency: " PLN " }) },
     ]);
     expect(summary.records[0]).toMatchObject({ date: "2026-10-31", amountGrosze: 150, title: "Sklep" });
-    expect(summary.records[0].description).toMatch(/^Przelew \| /);
+    expect(summary.records[0].details).toMatch(/^Przelew\n/);
   });
 
   it("counts a Blokada row with an empty date as a hold, not a rejection", () => {
@@ -219,7 +219,7 @@ describe("importBankFile", () => {
       ["line-5", 1000],
       ["line-8", -250],
     ]);
-    expect(summary.records[0].description).toContain("Tytuł: one\ntwo");
+    expect(summary.records[0].details).toContain("Tytuł: one\ntwo");
     expect(summary.skippedHolds).toBe(1);
     expect(summary.rejectedRows).toEqual([
       { line: 4, reason: "invalid_amount" },

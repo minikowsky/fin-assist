@@ -5,7 +5,7 @@ import { maskNumbers } from "./mask";
 import { deriveTitle } from "./title";
 
 // Column positions in the PKO BP export (see EXPECTED_HEADER in bank-file.ts). Cells from index 6 on are the
-// description fragments: `Opis transakcji` plus the unnamed trailing columns.
+// detail fragments: `Opis transakcji` plus the unnamed trailing columns.
 const DATE = 0;
 const TYPE = 2;
 const AMOUNT = 3;
@@ -62,7 +62,8 @@ function mapRow(row: CsvRecord): MappedRow {
       date,
       title: maskNumbers(deriveTitle(type, fragments).text),
       amountGrosze: toGrosze(amount[1], amount[2], amount[3]),
-      description: maskNumbers([type, ...fragments].join(" | ")),
+      // One detail per line, so the review and the edit field show them as a list.
+      details: maskNumbers([type, ...fragments].join("\n")),
       category: null,
     },
   };

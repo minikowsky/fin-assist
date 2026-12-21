@@ -18,7 +18,7 @@ export type ReviewAction =
 export const initialReviewState: ReviewState = { summary: null };
 
 const MAX_TITLE_LENGTH = 200;
-const MAX_DESCRIPTION_LENGTH = 2000;
+const MAX_DETAILS_LENGTH = 2000;
 
 const isCategory = (name: string) => DEFAULT_CATEGORIES.some((category) => category.name === name);
 
@@ -47,7 +47,7 @@ export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewS
         date: edit.date,
         title: maskNumbers(edit.title),
         amountGrosze: edit.amountGrosze,
-        description: maskNumbers(edit.description),
+        details: maskNumbers(edit.details),
       }));
     }
     case "reset":
@@ -73,10 +73,10 @@ export interface RecordEditInput {
   date: string;
   title: string;
   amountText: string;
-  description: string;
+  details: string;
 }
 
-export type RecordEditErrors = Partial<Record<"date" | "title" | "amount" | "description", string>>;
+export type RecordEditErrors = Partial<Record<"date" | "title" | "amount" | "details", string>>;
 
 // Per-field Polish errors for the edit dialog, and the edit itself only when there are none.
 export function validateRecordEdit(input: RecordEditInput): { errors: RecordEditErrors; edit?: RecordEdit } {
@@ -91,10 +91,10 @@ export function validateRecordEdit(input: RecordEditInput): { errors: RecordEdit
   const amountGrosze = parseAmountInput(input.amountText);
   if (amountGrosze === null) errors.amount = "Podaj kwotę, np. -12,34.";
 
-  if (input.description.length > MAX_DESCRIPTION_LENGTH) {
-    errors.description = `Opis może mieć najwyżej ${MAX_DESCRIPTION_LENGTH} znaków.`;
+  if (input.details.length > MAX_DETAILS_LENGTH) {
+    errors.details = `Szczegóły transakcji mogą mieć najwyżej ${MAX_DETAILS_LENGTH} znaków.`;
   }
 
   if (amountGrosze === null || Object.keys(errors).length > 0) return { errors };
-  return { errors, edit: { date: input.date, title, amountGrosze, description: input.description } };
+  return { errors, edit: { date: input.date, title, amountGrosze, details: input.details } };
 }

@@ -108,7 +108,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 ### S-02: Import a bank CSV and review every record
 
-- **Outcome:** user can upload their bank's CSV file, see every record (date, title, amount, description) on a review screen with `?` as its category, edit any record's data, and pick a category for each from a default list that includes special categories (income, transfer). A file in any other format is rejected with an error.
+- **Outcome:** user can upload their bank's CSV file, see every record (date, title, amount, details) on a review screen with `?` as its category, edit any record's data, and pick a category for each from a default list that includes special categories (income, transfer). A file in any other format is rejected with an error.
 - **Change ID:** csv-import-review
 - **PRD refs:** US-01, FR-007, FR-008, FR-009
 - **Prerequisites:** a real (anonymized) sample of the bank's CSV export in hand
@@ -133,7 +133,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 ### S-04: Categorization rules pre-fill matching records
 
-- **Outcome:** user can define rules in Account (record text → category) and, on the next import, see matching records already categorized. A rule matches case-insensitively anywhere in the title or description, and conflicting matches leave the record `?`.
+- **Outcome:** user can define rules in Account (record text → category) and, on the next import, see matching records already categorized. A rule matches case-insensitively anywhere in the title or details, and conflicting matches leave the record `?`.
 - **Change ID:** categorization-rules
 - **PRD refs:** US-01, FR-006
 - **Prerequisites:** F-01, S-02
@@ -145,7 +145,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 ### S-05: AI-predicted categories for unmatched records
 
-- **Outcome:** user sees a predicted category on every record no rule matched, `?` when the prediction isn't confident, and income/refunds/transfers in special categories. The user is told that record titles and descriptions are sent for prediction.
+- **Outcome:** user sees a predicted category on every record no rule matched, `?` when the prediction isn't confident, and income/refunds/transfers in special categories. The user is told that record titles and details are sent for prediction.
 - **Change ID:** ai-category-predictions
 - **PRD refs:** US-01, FR-008, NFR (prediction privacy)
 - **Prerequisites:** S-04
@@ -183,7 +183,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 ### S-08: Open and edit a saved set
 
-- **Outcome:** user can open a saved set and edit any record's date, title, amount, description and category (chosen from their current list plus categories already used in that set).
+- **Outcome:** user can open a saved set and edit any record's date, title, amount, details and category (chosen from their current list plus categories already used in that set).
 - **Change ID:** edit-saved-set
 - **PRD refs:** FR-012
 - **Prerequisites:** S-03

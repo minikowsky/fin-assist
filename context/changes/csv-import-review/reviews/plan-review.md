@@ -19,7 +19,7 @@
 
 ## Grounding
 
-11/11 paths ✓ (auth-errors.ts, middleware.ts, dashboard.astro, global.css, Layout.astro, smoke.mjs, ci.yml, deployment-plan.md, ServerError.tsx, components.json, sample CSV). 8/8 line references ✓ (`middleware.ts:4`, `Layout.astro:14`, `global.css:4,41`, `smoke.mjs:38-49,182-186,259-278`, `deployment-plan.md:164,242`). Tooling ✓: vitest 5.1.2 peer `vite ^6.4 || ^7 || ^8`, single vite 8.3.0, `@types/node` hoisted, `allowImportingTsExtensions` in astro base tsconfig, `TextDecoder("windows-1250")` works in Node 22.14. Sample claims re-run with a simulation of the plan's rules ✓: 94 records × 12 fields; 8 `+` / 85 `-`; title sources 69/18/6; 0 runs of 6+ digits after masking; all 21 masking-table rows match the stated rules; idempotent on every cell; line-3 description exact. Brief↔plan ✓. Progress↔Phase ✓ (7/7, 7/7, 13/13, 6/6). No `lessons.md` or `contract-surfaces.md` in the repo.
+11/11 paths ✓ (auth-errors.ts, middleware.ts, dashboard.astro, global.css, Layout.astro, smoke.mjs, ci.yml, deployment-plan.md, ServerError.tsx, components.json, sample CSV). 8/8 line references ✓ (`middleware.ts:4`, `Layout.astro:14`, `global.css:4,41`, `smoke.mjs:38-49,182-186,259-278`, `deployment-plan.md:164,242`). Tooling ✓: vitest 5.1.2 peer `vite ^6.4 || ^7 || ^8`, single vite 8.3.0, `@types/node` hoisted, `allowImportingTsExtensions` in astro base tsconfig, `TextDecoder("windows-1250")` works in Node 22.14. Sample claims re-run with a simulation of the plan's rules ✓: 94 records × 12 fields; 8 `+` / 85 `-`; title sources 69/18/6; 0 runs of 6+ digits after masking; all 21 masking-table rows match the stated rules; idempotent on every cell; line-3 details exact. Brief↔plan ✓. Progress↔Phase ✓ (7/7, 7/7, 13/13, 6/6). No `lessons.md` or `contract-surfaces.md` in the repo.
 
 ## Findings
 
@@ -29,7 +29,7 @@
 - **Impact**: 🔎 MEDIUM: real tradeoff; pause to reason through it
 - **Dimension**: Blind Spots
 - **Location**: Phase 2 §2 Masking; Open Risks (brief)
-- **Detail**: The rule "`-`, `:`, `.` and `,` never join groups" keeps dates and postcodes readable. It also leaves `600-700-800` (phone) and `1234-5678-9012-3456` (card) fully visible; both were confirmed by simulation. The bank's own fields are contiguous, so the sample is safe. The gap shows up in user-typed edits, and these descriptions go to the AI in S-05. Open Risks lists only false positives ("may hide a harmless number"). Manual check 3.9 ("a typed 9-digit phone number is masked") passes only for contiguous or space-separated input.
+- **Detail**: The rule "`-`, `:`, `.` and `,` never join groups" keeps dates and postcodes readable. It also leaves `600-700-800` (phone) and `1234-5678-9012-3456` (card) fully visible; both were confirmed by simulation. The bank's own fields are contiguous, so the sample is safe. The gap shows up in user-typed edits, and these details go to the AI in S-05. Open Risks lists only false positives ("may hide a harmless number"). Manual check 3.9 ("a typed 9-digit phone number is masked") passes only for contiguous or space-separated input.
 - **Fix A ⭐ Recommended**: Record the false negative as an accepted risk in Open Risks, the brief and the Phase 4 PRD note, and name the space-separated form in check 3.9.
   - Strength: Zero code. The bank export never uses hyphenated numbers (sample, research §2).
   - Tradeoff: A user who types `600-700-800` in an edit stores it unmasked.
@@ -52,14 +52,14 @@
 - **Fix**: In `loadFile`, return `too_large` when `file.size > 1_048_576`, before `arrayBuffer()`. Keep the byte check in `checkBankFile` for tests and non-browser callers.
 - **Decision**: FIXED
 
-### F3: "Data waluty and Saldo stay readable inside the description" is false
+### F3: "Data waluty and Saldo stay readable inside the details" is false
 
 - **Severity**: ⚠️ WARNING
 - **Impact**: 🏃 LOW: quick decision; fix is obvious and narrowly scoped
 - **Dimension**: End-State Alignment
 - **Location**: What We're NOT Doing (last-but-one bullet); Phase 4 §3 PRD note
-- **Detail**: The description is `[type, ...cells[6+]]`. `Data waluty` (cell 1) and `Saldo po transakcji` (cell 5) are not in it; the Phase 2 line-3 expected description confirms this. Only `Oryginalna kwota operacji` (a fragment) stays readable. An implementer who follows the NOT-doing text would add them and break the line-3 test. The PRD note also leaves out that these two columns are dropped.
-- **Fix**: Reword the bullet: "`Data waluty` and `Saldo po transakcji` are dropped; `Oryginalna kwota operacji` stays readable inside the description." Add "`Data waluty` and `Saldo po transakcji` are not imported" to the PRD note list.
+- **Detail**: The details are `[type, ...cells[6+]]`. `Data waluty` (cell 1) and `Saldo po transakcji` (cell 5) are not in it; the Phase 2 line-3 expected details confirm this. Only `Oryginalna kwota operacji` (a fragment) stays readable. An implementer who follows the NOT-doing text would add them and break the line-3 test. The PRD note also leaves out that these two columns are dropped.
+- **Fix**: Reword the bullet: "`Data waluty` and `Saldo po transakcji` are dropped; `Oryginalna kwota operacji` stays readable inside the details." Add "`Data waluty` and `Saldo po transakcji` are not imported" to the PRD note list.
 - **Decision**: FIXED
 
 ### F4: A 0-byte file gets `wrong_format`, not `empty`
@@ -99,5 +99,5 @@
 - **Dimension**: Plan Completeness
 - **Location**: Phase 2 §6 Review state
 - **Detail**: (a) The `ReviewState` shape is undefined, and so is whether the file error lives in the reducer or the hook. (b) "Rejecting an unknown name" in `setCategory` doesn't say whether it is a no-op or a throw. (c) The `validateRecordEdit(input)` input type is unstated: raw strings, or a `RecordEdit` with grosze already parsed.
-- **Fix**: State `ReviewState = { summary: ImportSummary | null }` (the error stays in the hook), "unknown category → state unchanged", and `validateRecordEdit({ date, title, amountText, description }: strings) → { errors, edit?: RecordEdit }`.
+- **Fix**: State `ReviewState = { summary: ImportSummary | null }` (the error stays in the hook), "unknown category → state unchanged", and `validateRecordEdit({ date, title, amountText, details }: strings) → { errors, edit?: RecordEdit }`.
 - **Decision**: FIXED

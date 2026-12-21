@@ -28,16 +28,16 @@ Analyze the anonymized bank CSV sample `context/foundation/test_anonymized_data.
 
 - **File format (sample bytes):** 1 header line plus 93 data lines (94 LF-terminated lines, 23,089 bytes), no BOM, LF only (0 CR). The encoding is **Windows-1250**, not UTF-8 and not ISO-8859-2. Comma is the delimiter, and every non-empty field is double-quoted. Every one of the 94 rows has exactly 12 fields.
 - **Sample caveat (user, 2026-12-20):** the sample was **re-saved in a spreadsheet** during anonymization. So its line endings, quoting, trailing empty columns and possibly its encoding are evidence, not proof, of the real export. The parser should accept the plausible variants (CRLF or LF, quoted or unquoted fields, varying trailing empty fields, UTF-8 or Windows-1250).
-- **Columns:** 7 named columns (`Data operacji`, `Data waluty`, `Typ transakcji`, `Kwota`, `Waluta`, `Saldo po transakcji`, `Opis transakcji`) plus 5 unnamed ones. The description spills over columns 7–12 as 1–6 `Key: value` fragments. In 93 of 93 data rows the filled fragments are contiguous, with no gaps.
+- **Columns:** 7 named columns (`Data operacji`, `Data waluty`, `Typ transakcji`, `Kwota`, `Waluta`, `Saldo po transakcji`, `Opis transakcji`) plus 5 unnamed ones. The details spill over columns 7–12 as 1–6 `Key: value` fragments. In 93 of 93 data rows the filled fragments are contiguous, with no gaps.
 - **Amounts:** in 93 of 93 rows they match `[+-]\d+\.\d{2}`: an explicit sign, a dot as decimal separator, no thousands separator. The user confirmed that **real exports use `+` for money in and `-` for money out**. Anonymization had scrambled the sample's signs. On 2026-12-20 they were fixed so that each sign follows the row's transaction type: 15 rows changed, and the user then corrected lines 35, 48 and 59 by hand (sign and counterparty label). **The sample now has 8 `+` and 85 `-`, and every sign matches its type and its counterparty labels.** The amount sizes are still shuffled between rows. See the Follow-up sections.
 - **Telling income, refunds and transfers apart:** the **sign decides direction**, not the type name. Third-party PKO parsers note that PKO labels _outgoing_ phone transfers `Przelew na telefon przychodz.` too ("przychodz." means incoming). Refunds are identified by a `Zwrot…` type. Own-account transfers have no dedicated type in the sample or in any PKO parser found; prior art detects them by matching the counterparty account number against the user's own accounts. Keywords (`OTWARCIE LOKATY` for a term deposit, `środki własne` for own funds) are extra hints. See §4.
 - **Not in the sample, but in real exports** (third-party parsers): pending card holds with `Typ transakcji` = `Blokada`, an **empty `Data operacji`**, and `Saldo po transakcji` = `W rozliczeniu`. The same payment later arrives as a booked row. Third-party fixtures show exports with 11, 12 or 13 columns in total (i.e. 4–6 unnamed trailing ones), so the column count must not be hard-coded. `Saldo po transakcji` is normally filled.
-- **Title:** **there is no title column.** The `Tytuł:` fragment is digits only in 70 of its 91 occurrences, i.e. a transaction id, not a name. Merchant or counterparty names come from `Lokalizacja: Adres:` (69 rows) or `Nazwa odbiorcy/nadawcy` (18 rows). For the other 6 rows only the type and `Tytuł` text remain. How title and description map to the CSV is an open product decision.
+- **Title:** **there is no title column.** The `Tytuł:` fragment is digits only in 70 of its 91 occurrences, i.e. a transaction id, not a name. Merchant or counterparty names come from `Lokalizacja: Adres:` (69 rows) or `Nazwa odbiorcy/nadawcy` (18 rows). For the other 6 rows only the type and `Tytuł` text remain. How title and details map to the CSV is an open product decision.
 - **Parser:** a quote-aware (RFC 4180) parser is required. In 6 of the 93 data rows a quoted field contains a comma (lines 6, 37, 64, 83, 84, 94), so a naive `split(",")` would break them.
 - **Decoding works wherever parsing may run.** `new TextDecoder("windows-1250")` decoded Polish letters correctly in local workerd 2026-09-11 with the repo's compatibility date and flags (verified by running it), and in Node v22.14.0. Browsers support the label through the WHATWG Encoding Standard (see External sources).
 - **Codebase baseline:** the repo has no CSV parser, no test runner, no `src/types.ts`, no domain tables, and only one shadcn component (`button`). zod is available through `astro/zod`. All 5 existing API routes follow the "form POST, then redirect with `?error=`" pattern. Middleware protects only `/dashboard`, by prefix match. The smoke harness can send only urlencoded bodies.
 - **Infra gate:** "Upgrade to Workers Paid before CSV import ships" is still unticked (`context/changes/deployment/deployment-plan.md:242`). It blocks the production rollout, not planning or local work.
-- **Privacy note for S-05:** description fragments hold masked card numbers (57 rows), phone numbers (13), account numbers (18) and, in 1 row, a PESEL (Polish national ID number). How the description is composed in S-02 decides what S-05 would send for prediction.
+- **Privacy note for S-05:** details fragments hold masked card numbers (57 rows), phone numbers (13), account numbers (18) and, in 1 row, a PESEL (Polish national ID number). How the details are composed in S-02 decides what S-05 would send for prediction.
 
 ## Detailed Findings
 
@@ -56,13 +56,13 @@ Measured on the bytes of `context/foundation/test_anonymized_data.csv` (Python `
   - No field contains a double quote or a newline. 6 fields contain a comma inside quotes, at lines 6, 37, 64, 83, 84 and 94 (e.g. `"Adres odbiorcy: Mickiewicza 1, Gdynia"` at line 37, `"Nazwa i nr identyfikatora: PESEL, 12312312312"` at line 94).
 - **Row shape:**
   - 92 of the 93 data rows end with a trailing comma, i.e. an empty 12th field.
-  - Line 94 fills all 6 description fields and has no trailing comma.
-  - The longest physical line is 284 characters, quotes included. An earlier version said 262, which measured the fields without their quotes. The longest description, with its fragments joined by spaces, is 211 characters.
+  - Line 94 fills all 6 details fields and has no trailing comma.
+  - The longest physical line is 284 characters, quotes included. An earlier version said 262, which measured the fields without their quotes. The longest details text, with its fragments joined by spaces, is 211 characters.
 - **Order:** rows are sorted neither by `Data operacji` nor by `Data waluty`; both sequences contain inversions. File order is the only stable order, so the parser should keep a row index.
 - **Caveat:** because the sample went through a spreadsheet (user answer, 2026-12-20), the all-quoted text fields, the LF endings and the 5 trailing empty columns may be artifacts of that save. Treat them as unconfirmed for the real export.
   - Third-party sources describe real iPKO exports as fully quoted, comma-delimited, Windows-1250, no BOM, header on line 1, no preamble or footer (External sources §E1).
   - The micode-ai fixture quotes its empty header cells (`…,"Opis transakcji","","","","",""`). The sample's bare `,,` cells are therefore likely the spreadsheet's doing, and the parser must accept both forms.
-  - The number of trailing empty columns differs between real exports: 11, 12 and 13 total columns appear in third-party fixtures. Parsers check the first 7 header cells and treat column 7 onward as description fragments.
+  - The number of trailing empty columns differs between real exports: 11, 12 and 13 total columns appear in third-party fixtures. Parsers check the first 7 header cells and treat column 7 onward as details fragments.
   - No source states the line endings. The sample and one third-party Windows-1250 fixture both use LF. Accept both LF and CRLF.
 
 ### 2. Columns
@@ -79,7 +79,7 @@ All counts are over the 93 data rows (lines 2–94).
 | 6    | `Saldo po transakcji`         | empty in 93/93                                                        | Real exports fill it on booked rows with an explicit sign (e.g. `+8008.71`), and with `W rozliczeniu` on pending holds (External sources §E1). So the empty values are most likely an anonymization artifact. Not needed by the PRD.                                                                     |
 | 7–12 | `Opis transakcji` + 5 unnamed | 1–6 non-empty fragments per row                                       | Fragment counts per row: 5 (72 rows), 4 (11), 1 (5), 3 (4), 6 (1). 0 rows have an empty field followed by a filled one.                                                                                                                                                                                  |
 
-### 3. Description fragments (columns 7–12)
+### 3. Details fragments (columns 7–12)
 
 Each fragment is mostly `Key: value`. These are the keys and their counts across all fragments of the 93 rows:
 
@@ -148,7 +148,7 @@ What this means for detection (inference; the categorization itself belongs to S
 
 ### 6. Record mapping candidates (evidence only, no decision)
 
-The PRD record has date, title, amount and description (`context/foundation/prd.md`, FR-008). No document defines how CSV columns map onto them (context-docs sweep, see Historical Context).
+The PRD record has date, title, amount and details (`context/foundation/prd.md`, FR-008). No document defines how CSV columns map onto them (context-docs sweep, see Historical Context).
 
 - **Date:** `Data operacji` (booking) or `Data waluty` (for card payments, the purchase date; §2).
 - **Amount:** `Kwota`, sign preserved. Integer grosze avoid float rounding, which matters for the "import is exact" guardrail and for S-07's totals.
@@ -157,7 +157,7 @@ The PRD record has date, title, amount and description (`context/foundation/prd.
   - (b) The `Typ transakcji` value.
   - (c) The raw `Tytuł` value, which is digits only in 70 of 91 cases.
   - The guardrail forbids the import from altering the title (`context/foundation/shape-notes.md:124`). A title derived by the parser therefore has to be deterministic and documented: the source never had a "title" field.
-- **Description:** the non-empty fragments of columns 7–12 joined with a separator, in their original order. Rules (S-04) match text in title **or** description, case-insensitively (PRD Business Logic). So keeping all fragments in the description keeps every rule target available, whatever the title choice.
+- **Details:** the non-empty fragments of columns 7–12 joined with a separator, in their original order. Rules (S-04) match text in title **or** details, case-insensitively (PRD Business Logic). So keeping all fragments in the details keeps every rule target available, whatever the title choice.
 
 ### 7. Decoding and parsing: where it can run
 
@@ -299,7 +299,7 @@ Gathered by a web-research worker on 2026-12-20. **There is no official PKO docu
 - `context/foundation/test_anonymized_data.csv:3`: typical card payment (`Lokalizacja: Adres: … Miasto: … Kraj: …`)
 - `context/foundation/test_anonymized_data.csv:2`: web/BLIK payment with the `'Operacja` apostrophe prefix
 - `context/foundation/test_anonymized_data.csv:6,37,64,83,84,94`: commas inside quoted fields
-- `context/foundation/test_anonymized_data.csv:94`: the only row filling all 6 description fields (tax transfer, PESEL fragment)
+- `context/foundation/test_anonymized_data.csv:94`: the only row filling all 6 details fields (tax transfer, PESEL fragment)
 - `context/foundation/test_anonymized_data.csv:93`: card refund whose value date (2026-09-14) is outside the booking range
 - `src/middleware.ts:4,18,20`: protected-route list, prefix match, sign-in redirect
 - `src/pages/api/auth/signin.ts:2,7,9-13,16,21,29`: endpoint, zod and redirect-on-error pattern
@@ -329,10 +329,10 @@ Gathered by a web-research worker on 2026-12-20. **There is no official PKO docu
   - Conventions to reuse: `astro/zod` instead of a new zod dependency; `?error=` codes mapped to fixed Polish text; a plain `<form method="POST">` unless interactivity is needed; capping untrusted input length; shared constants declared once in `src/lib/`.
   - Phases each leave CI green, with Automated and Manual success criteria, 👤/🤖 step markers, and production rollout last.
 - **`context/archive/2026-11-21-user-data-isolation/`** (context-docs worker): slices append A/B checks to the smoke isolation block; every fetch carries a 30 s timeout; values unique to the run use `smoke-<runId>-…`. Each password sign-in in smoke spends from Supabase's 30-per-5-minutes-per-IP budget.
-- **No prior document defines** the default category contents, the CSV→title/description mapping, or upload size limits (context-docs worker sweep of shape-notes, tech-stack, infrastructure, deployment-plan, bootstrap verification, tasks-github, both archives, and issue #3).
+- **No prior document defines** the default category contents, the CSV→title/details mapping, or upload size limits (context-docs worker sweep of shape-notes, tech-stack, infrastructure, deployment-plan, bootstrap verification, tasks-github, both archives, and issue #3).
 - **Document contradictions found:**
   - Special categories: shape-notes and FR-008 name three kinds (income, refunds, own-account transfers); roadmap S-02 and issue #3 name two (income, transfer).
-  - The guardrail's bracketed list (amount, date, title) omits description (`shape-notes.md:124`).
+  - The guardrail's bracketed list (amount, date, title) omits details (`shape-notes.md:124`).
   - `tech-stack.md:24` calls the AI SDK "already installed", but package.json has no AI SDK. That matters for S-05, not S-02.
 
 ## Related Research
@@ -344,7 +344,7 @@ Not applicable: this is the first `research.md` under `context/changes/` or `con
 These are product and plan decisions for `/10x-plan`. The research supplies the evidence but does not choose.
 
 1. **Title mapping:** merchant or counterparty extracted from fragments, `Typ transakcji`, or raw `Tytuł`? (§6). The guardrail says the import must not alter the title, so a derived title has to be defined as the import's output.
-2. **Description composition:** all fragments joined, with which separator? Should sensitive fragments (`Numer karty`, `Numer telefonu`, `Rachunek …`, PESEL) be kept? Keeping everything maximizes rule matching (S-04); dropping some reduces what S-05 sends out. Keep or trim whitespace?
+2. **Details composition:** all fragments joined, with which separator? Should sensitive fragments (`Numer karty`, `Numer telefonu`, `Rachunek …`, PESEL) be kept? Keeping everything maximizes rule matching (S-04); dropping some reduces what S-05 sends out. Keep or trim whitespace?
 3. **Date column:** `Data operacji` or `Data waluty`?
 4. **Amount representation:** integer grosze with the sign kept (recommended by the exactness and totals reasoning in §6), or a decimal string?
 5. **Default category list:** contents in Polish, and which special categories exist (income, refund?, transfer)? This resolves the two-versus-three contradiction.

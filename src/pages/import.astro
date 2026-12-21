@@ -1,0 +1,18 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import ImportReview from "@/components/import/ImportReview";
+---
+
+<Layout title="Import CSV" dark>
+  <div class="bg-cosmic min-h-screen p-4 text-white sm:p-8">
+    <div class="mx-auto max-w-6xl">
+      <a href="/dashboard" class="text-sm text-purple-300 hover:underline">
+        ← Wróć do panelu
+      </a>
+      <h1 class="mt-4 mb-6 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-3xl font-bold text-transparent">
+        Import wyciągu z banku
+      </h1>
+      <ImportReview client:load />
+    </div>
+  </div>
+</Layout>
