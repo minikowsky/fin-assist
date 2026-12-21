@@ -23,3 +23,18 @@ export function importFileErrorMessage(code: string | null): string | null {
   if (code === null || !isImportFileError(code)) return null;
   return IMPORT_FILE_ERROR_MESSAGES[code];
 }
+
+// Why a single data row was skipped. The review lists the line number with this fixed message, never the row's text.
+const ROW_REJECT_MESSAGES = {
+  missing_fields: "Wiersz ma za mało kolumn.",
+  missing_type: "Brak typu transakcji.",
+  invalid_date: "Brak lub nieprawidłowa data operacji.",
+  invalid_amount: "Nieprawidłowa kwota.",
+  unsupported_currency: "Waluta inna niż PLN — obsługiwane są tylko transakcje w złotych.",
+} as const;
+
+export type RowRejectReason = keyof typeof ROW_REJECT_MESSAGES;
+
+export function rowRejectMessage(reason: RowRejectReason): string {
+  return ROW_REJECT_MESSAGES[reason];
+}

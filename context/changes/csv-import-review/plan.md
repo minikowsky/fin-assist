@@ -699,16 +699,16 @@ None. No table, no migration and no stored data. Rollback is a Worker version ro
 
 #### Automated
 
-- [ ] 2.1 Unit tests pass: `npm test` (masking table and idempotency, title rules, fixture mapping, hand-made row rules, review-state)
-- [ ] 2.2 Fixture mapping yields 93 records with 8 positive and 85 negative amounts, 0 holds and 0 rejected rows (test)
-- [ ] 2.3 No title or description mapped from the fixture contains a run of 6+ digits (test)
-- [ ] 2.4 Linting passes: `npm run lint`
-- [ ] 2.5 Type checking passes: `npx astro check`
-- [ ] 2.6 Production build passes: `npm run build`
+- [x] 2.1 Unit tests pass: `npm test` (masking table and idempotency, title rules, fixture mapping, hand-made row rules, review-state)
+- [x] 2.2 Fixture mapping yields 93 records with 8 positive and 85 negative amounts, 0 holds and 0 rejected rows (test)
+- [x] 2.3 No title or description mapped from the fixture contains a run of 6+ digits (test)
+- [x] 2.4 Linting passes: `npm run lint`
+- [x] 2.5 Type checking passes: `npx astro check`
+- [x] 2.6 Production build passes: `npm run build`
 
 #### Manual
 
-- [ ] 2.7 👤 `BANK_CSV_PATH=<unmodified real export> npm test` reports 0 rejected rows, and records + holds = data rows
+- [x] 2.7 👤 `BANK_CSV_PATH=<unmodified real export> npm test` reports 0 rejected rows, and records + holds = data rows
 
 ### Phase 3: Import page and review screen
 
