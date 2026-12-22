@@ -235,7 +235,7 @@ Only connect Builds after Phase 5 passes, so the first auto-deploy lands on a Wo
 | Supabase migrations | applied by Workers Builds before each deploy (`npm run db:deploy`: destructive-migration guard, then `supabase db push --remote`). History: `20261125223737_revoke_anon_default_privileges` (2026-11-29) |
 | Supabase default privileges (`public`) | checked 2026-11-29 via `pg_default_acl`: `postgres`-owned tables (`r`) and sequences (`S`) grant only `postgres` and `service_role` (no `anon`, no `authenticated`). Unchanged on purpose: `postgres` functions (`f`) still grant `EXECUTE` to `anon` and `authenticated`, so a `security definer` function in `public` is callable over RPC; `supabase_admin` defaults still grant everything to `anon`/`authenticated`, but cover only Supabase-created objects, not migrations (which run as `postgres`). |
 | Supabase auth URLs | Site URL and Redirect URL `https://fin-assist.minik.workers.dev` |
-| Production smoke users | A (`SMOKE_EMAIL`/`SMOKE_PASSWORD`) and B (`SMOKE_EMAIL_B`/`SMOKE_PASSWORD_B`), both auto-confirmed, credentials in the password manager. Two-user smoke passed on `dff0974b-…` (2026-11-29), on `281e34a4-…` (2026-12-09) and on `046d5c0e-…` (2026-12-22). |
+| Production smoke users | A (`SMOKE_EMAIL`/`SMOKE_PASSWORD`) and B (`SMOKE_EMAIL_B`/`SMOKE_PASSWORD_B`), both auto-confirmed, credentials in the password manager. Two-user smoke passed on `dff0974b-…` (2026-11-29), on `281e34a4-…` (2026-12-09), on `046d5c0e-…` (2026-12-22) and on `b44092d2-…` (2026-12-23). |
 
 ## Follow-up gates (open, none run now)
 
