@@ -3,7 +3,7 @@ project: fin-assist
 version: 1
 status: draft
 created: 2026-11-02
-updated: 2026-12-21
+updated: 2026-12-22
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -43,7 +43,7 @@ Categorizing expenses by hand costs the user and their family about an hour a mo
 | ---- | ----- | --------------------------- | ----------------------------------------------------------------------------------------- | ------------- | --------------------------------------- | -------- |
 | F-01 | #1    | user-data-isolation         | (foundation) migrations reach production safely; a two-user isolation check exists      | —             | Success Criteria §Guardrails, Access Control §Visibility | done |
 | S-01 | #2    | open-signup-and-return      | sign up in production, confirm email, log in back to the requested page, log out          | —             | FR-001, FR-002, FR-003, Access Control, NFR (Polish UI) | done |
-| S-02 | #3    | csv-import-review           | upload the bank CSV and review/edit every record, picking categories from a default list  | —             | US-01, FR-007, FR-008, FR-009           | in-progress |
+| S-02 | #3    | csv-import-review           | upload the bank CSV and review/edit every record, picking categories from a default list  | —             | US-01, FR-007, FR-008, FR-009           | done     |
 | S-03 | #4    | first-saved-expense-set     | name and save the reviewed set and see it in the dashboard list                           | F-01, S-02    | US-01, FR-010, FR-011                   | proposed |
 | S-04 | #5    | categorization-rules        | write text → category rules that pre-fill matching records on the next import             | F-01, S-02    | US-01, FR-006                           | proposed |
 | S-05 | #6    | ai-category-predictions     | see AI-predicted categories on records no rule matched (`?` when not confident)           | S-04          | US-01, FR-008, NFR (prediction privacy) | proposed |
@@ -117,7 +117,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - Exact CSV format: encoding, delimiter, columns, and how income, refunds and own-account transfers can be told apart. Owner: user (provides the sample). Block: no.
 - **Risk:** Highest-uncertainty slice on the north-star path. The "import is exact" guardrail (no record dropped, duplicated or altered) has to hold for real bank exports, not hand-made fixtures.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-03: Save a named set and see it on the dashboard
 
@@ -249,3 +249,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 - **F-01: (foundation) database changes reach production Supabase through a repeatable path, the convention "every user-owned table ships with per-operation row-level security" is in place, and the smoke test can sign in two separate users so that every data slice can assert one user never sees the other's data.** — Archived 2026-12-01 → `context/archive/2026-11-21-user-data-isolation/`. Lesson: —.
 - **S-01: user can sign up in production with email and password, confirm their email, log in and land on the page they originally requested, and log out.** — Archived 2026-12-09 → `context/archive/2026-12-01-open-signup-and-return/`. Lesson: —.
+- **S-02: user can upload their bank's CSV file, see every record (date, title, amount, details) on a review screen with `?` as its category, edit any record's data, and pick a category for each from a default list that includes special categories (income, transfer). A file in any other format is rejected with an error.** — Archived 2026-12-22 → `context/archive/2026-12-20-csv-import-review/`. Lesson: —.
