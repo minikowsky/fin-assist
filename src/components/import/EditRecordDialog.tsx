@@ -1,0 +1,146 @@
+import { useState, type ReactNode, type SubmitEvent } from "react";
+import { CircleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { groszeToInput } from "@/lib/format";
+import { validateRecordEdit, type RecordEditErrors, type RecordEditInput } from "@/lib/import/review-state";
+import type { ImportedRecord, RecordEdit } from "@/types";
+
+// Links a control to the error that `EditField` renders under it.
+function errorProps(id: string, error?: string) {
+  return { id, "aria-invalid": Boolean(error), "aria-describedby": error ? `${id}-error` : undefined };
+}
+
+interface EditFieldProps {
+  id: string;
+  label: string;
+  error?: string;
+  children: ReactNode;
+}
+
+function EditField({ id, label, error, children }: EditFieldProps) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {error && (
+        <p id={`${id}-error`} className="flex items-center gap-1 text-xs text-red-300">
+          <CircleAlert className="size-3 shrink-0" />
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface EditRecordDialogProps {
+  record: ImportedRecord;
+  onSave: (edit: RecordEdit) => void;
+  onCancel: () => void;
+}
+
+// Mounted only while a record is being edited, so its fields always start from that record.
+export function EditRecordDialog({ record, onSave, onCancel }: EditRecordDialogProps) {
+  const [input, setInput] = useState<RecordEditInput>({
+    date: record.date,
+    title: record.title,
+    amountText: groszeToInput(record.amountGrosze),
+    details: record.details,
+  });
+  const [errors, setErrors] = useState<RecordEditErrors>({});
+
+  function change(field: keyof RecordEditInput, errorField: keyof RecordEditErrors, value: string) {
+    setInput((prev) => ({ ...prev, [field]: value }));
+    if (errors[errorField]) setErrors((prev) => ({ ...prev, [errorField]: undefined }));
+  }
+
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const result = validateRecordEdit(input);
+    setErrors(result.errors);
+    if (result.edit) onSave(result.edit);
+  }
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onCancel();
+      }}
+    >
+      <DialogContent
+        showCloseButton={false}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+        onCloseAutoFocus={(event) => {
+          // Radix returns focus to a DialogTrigger, and this dialog has none.
+          event.preventDefault();
+          document.getElementById(`edit-${record.id}`)?.focus();
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>Edytuj transakcję</DialogTitle>
+          <DialogDescription>
+            Numery mające 6 lub więcej cyfr w tytule i szczegółach transakcji zostaną zamaskowane przy zapisie.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <EditField id="record-date" label="Data" error={errors.date}>
+            <Input
+              {...errorProps("record-date", errors.date)}
+              type="date"
+              className="dark:scheme-dark"
+              value={input.date}
+              onChange={(event) => {
+                change("date", "date", event.target.value);
+              }}
+            />
+          </EditField>
+          <EditField id="record-title" label="Tytuł" error={errors.title}>
+            <Input
+              {...errorProps("record-title", errors.title)}
+              value={input.title}
+              onChange={(event) => {
+                change("title", "title", event.target.value);
+              }}
+            />
+          </EditField>
+          <EditField id="record-amount" label="Kwota (PLN)" error={errors.amount}>
+            <Input
+              {...errorProps("record-amount", errors.amount)}
+              value={input.amountText}
+              onChange={(event) => {
+                change("amountText", "amount", event.target.value);
+              }}
+            />
+          </EditField>
+          <EditField id="record-details" label="Szczegóły transakcji" error={errors.details}>
+            <Textarea
+              {...errorProps("record-details", errors.details)}
+              className="max-h-72 min-h-40"
+              value={input.details}
+              onChange={(event) => {
+                change("details", "details", event.target.value);
+              }}
+            />
+          </EditField>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onCancel}>
+              Anuluj
+            </Button>
+            <Button type="submit">Zapisz</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

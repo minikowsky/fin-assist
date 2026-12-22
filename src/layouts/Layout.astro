@@ -5,13 +5,15 @@ import { missingConfigs } from "@/lib/config-status";
 
 interface Props {
   title?: string;
+  // Puts the `.dark` tokens on <html>, so shadcn content portalled into <body> gets them too.
+  dark?: boolean;
 }
 
-const { title = "fin-assist" } = Astro.props;
+const { title = "fin-assist", dark = false } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="pl">
+<html lang="pl" class:list={dark ? "dark" : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />

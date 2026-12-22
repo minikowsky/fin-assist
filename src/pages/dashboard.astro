@@ -14,6 +14,12 @@ const { user } = Astro.locals;
         Witaj, <span class="font-semibold text-white">{user?.email}</span>
       </p>
       <p class="mt-2 text-sm text-blue-100/50">Ta strona jest dostępna tylko dla zalogowanych użytkowników.</p>
+      <a
+        href="/import"
+        class="mt-6 inline-block rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium transition-colors hover:bg-purple-500"
+      >
+        Importuj CSV
+      </a>
       <form method="POST" action="/api/auth/signout" class="mt-6">
         <button
           type="submit"

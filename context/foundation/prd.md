@@ -34,8 +34,8 @@ MVP first flow (first session):
 1. User signs up with email and password, confirms their email address, and logs in → dashboard with an empty list of expense sets (header: Account · Import CSV).
 2. (optional) Account → manage their own category list and categorization rules.
 3. Import CSV → upload the bank's CSV file.
-4. Review screen: each record shows date, title, amount, description, and a predicted category (`?` when there is no prediction).
-5. User corrects wrong categories, or picks one from the list for any `?`. Any record's data (date, title, amount, description) can also be edited.
+4. Review screen: each record shows date, title, amount, details, and a predicted category (`?` when there is no prediction).
+5. User corrects wrong categories, or picks one from the list for any `?`. Any record's data (date, title, amount, details) can also be edited.
 6. User names the set (e.g. "May 2026") and saves it.
 7. Redirect to dashboard → the named set appears in the list.
 8. Dashboard shows, for the set selected in the list (the newest set by default), a chart of spending per category, a list of categories with their total amounts beside it, and the set's total spending.
@@ -50,6 +50,14 @@ MVP first flow (first session):
 - No user's financial data is ever visible to another user.
 - Import is exact: no record is dropped, duplicated, or altered (amount, date, title) by the import itself; a record's data changes only when the user edits it.
 - A user's own rule or manual category choice is never overridden by a predicted category.
+
+> Revised 2026-12-20 (S-02): deliberate exceptions to "Import is exact". Amount and date are never changed by the import, but:
+>
+> - Numbers of 6 or more digits (card, phone and account numbers, PESEL, references) are masked in the title and details. A number split by `-`, `.`, tabs or double spaces (e.g. `600-700-800`) is not masked, so one typed in an edit is stored as typed.
+> - The bank's CSV has no title column. The title is derived: the merchant or counterparty, else the transaction type.
+> - Pending holds (`Blokada`) are skipped, with a visible count.
+> - Unreadable rows are skipped, with a visible list of their line numbers.
+> - `Data waluty` and `Saldo po transakcji` are not imported.
 
 ## User Stories
 
@@ -88,9 +96,9 @@ MVP first flow (first session):
 ### Import & review
 - FR-007: User can import a CSV file in the one supported bank format. Priority: must-have
   > Socratic: Considered "overlapping imports create duplicate transactions across sets" and "the bank may change its CSV layout". Resolution: no counter-argument; stands as written.
-- FR-008: User can see the imported records (date, title, amount, description), each with a predicted category or `?` when there is none. Income, refunds, and transfers between own accounts get special categories (e.g. "Income", "Transfer") that are excluded from spending charts. Priority: must-have
+- FR-008: User can see the imported records (date, title, amount, details), each with a predicted category or `?` when there is none. Income, refunds, and transfers between own accounts get special categories (e.g. "Income", "Transfer") that are excluded from spending charts. Priority: must-have
   > Socratic: Counter-argument accepted: "a bank CSV contains income, refunds, and own-account transfers; giving them spending categories distorts Stats". Resolution: special categories excluded from spending charts.
-- FR-009: User can edit any data of any record during review: date, title, amount, description, and category (chosen from their list). Priority: must-have
+- FR-009: User can edit any data of any record during review: date, title, amount, details, and category (chosen from their list). Priority: must-have
   > Socratic: Considered "corrections aren't remembered across imports" and "one-at-a-time changes are slow for long months". Resolution: no counter-argument; stands as written.
   > Revised 2026-11-02: was "User can change any record's category to one from their list". Every record is fully editable during review, not only its category.
 
@@ -99,7 +107,7 @@ MVP first flow (first session):
   > Socratic: Considered "sets duplicate what a date filter does" and "unsaved corrections are lost if the user leaves before saving". Resolution: no counter-argument; stands as written.
 - FR-011: User can see the list of their saved sets on the dashboard. Priority: must-have
   > Socratic: Considered "a name alone doesn't reveal date range or totals". Resolution: no counter-argument; stands as written.
-- FR-012: User can open a saved set to view it and edit all of its data, including each record's date, title, amount, description, and category (chosen from their current category list plus any categories already used in that set). Priority: must-have
+- FR-012: User can open a saved set to view it and edit all of its data, including each record's date, title, amount, details, and category (chosen from their current category list plus any categories already used in that set). Priority: must-have
   > Socratic: Considered "editing an old set silently changes historical Stats" and "it duplicates the import review screen". Resolution: no counter-argument; stands as written.
   > Revised 2026-11-02: was "edit its categories"; a saved set is now fully editable, same as during review (FR-009).
 - FR-013: User can delete a saved set. Priority: must-have
@@ -112,7 +120,7 @@ MVP first flow (first session):
 
 ## Non-Functional Requirements
 
-- Only the record content needed to predict a category (title, description) ever leaves the product for prediction; the user's identity and credentials never do. Users are told that this happens.
+- Only the record content needed to predict a category (title, details) ever leaves the product for prediction; the user's identity and credentials never do. Users are told that this happens.
 - A deleted set's records are permanently gone and cannot be seen anywhere in the product afterwards.
 - The product works on the current versions of the four mainstream desktop browsers (Chrome, Firefox, Edge, Safari).
 - The user interface is in Polish.
@@ -122,11 +130,11 @@ MVP first flow (first session):
 
 For each imported record, a matching user-defined rule decides its category; if no rule matches, a predicted category is proposed; if neither yields a category, the record is marked `?`.
 
-**Inputs:** the record's date, title, amount, and description from the bank CSV, plus the user's own category list and rules. A rule matches when its text appears anywhere in the record's title or description (case-insensitive). If several of the user's rules match one record and point to different categories, the record is marked `?`; no prediction is applied.
+**Inputs:** the record's date, title, amount, and details from the bank CSV, plus the user's own category list and rules. A rule matches when its text appears anywhere in the record's title or details (case-insensitive). If several of the user's rules match one record and point to different categories, the record is marked `?`; no prediction is applied.
 
 **Output:** one category per record. Rule matches take precedence over predictions. A prediction that isn't confident yields `?` rather than a guess (the confidence threshold is set during implementation). Income, refunds, and own-account transfers fall into special categories that are excluded from spending charts.
 
-**How the user meets it:** right after import, on the review screen, every record already shows a category (or `?`). The user corrects what's wrong (any record's date, title, amount, description, or category) and resolves every `?` before saving. Predictions don't learn from past corrections; to make a correction stick for future imports, the user writes a rule. The user's category list applies to new imports; records in saved sets keep the categories they were saved with.
+**How the user meets it:** right after import, on the review screen, every record already shows a category (or `?`). The user corrects what's wrong (any record's date, title, amount, details, or category) and resolves every `?` before saving. Predictions don't learn from past corrections; to make a correction stick for future imports, the user writes a rule. The user's category list applies to new imports; records in saved sets keep the categories they were saved with.
 
 ## Access Control
 
