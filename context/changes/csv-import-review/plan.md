@@ -603,7 +603,7 @@ Cover `/import` in the smoke test, document the import module and test command, 
 **Intent**: Ship S-02 the way the deployment plan requires.
 
 **Contract**:
-1. 👤 Upgrade to Workers Paid and tick the gate (`deployment-plan.md:242`) with the date. This happens before merging.
+1. 👤 Check if Free Worker is enough and upgrade to Paid if needed. *(Revised 2026-12-22, user decision: was "upgrade before merging". Free is enough for now; the open follow-up stays in `deployment-plan.md:242`.)*
 2. Merge the PR with `ci` and `smoke` green. Workers Builds deploys it, and there is no migration for `db:deploy`.
 3. Production smoke with the existing accounts (`SMOKE_*` variables).
 4. Record the new version as the rollback target in `deployment-plan.md`.
@@ -619,7 +619,7 @@ Cover `/import` in the smoke test, document the import module and test command, 
 
 #### Manual Verification:
 
-- 👤 Workers Paid upgrade done and ticked in `deployment-plan.md`
+- 👤 Check if Free Worker is enough and upgrade to Paid if needed
 - Production smoke with the existing accounts passes on the new version, and the rollback target is recorded
 - 👤 In production, importing the sample and a real export shows the correct review screen, and `wrangler tail` shows no exceptions for `/import`
 
@@ -735,12 +735,12 @@ None. No table, no migration and no stored data. Rollback is a Worker version ro
 
 #### Automated
 
-- [x] 4.1 Smoke passes locally against the preview, including the two new `/import` steps: `npm run preview` + `npm run smoke`
-- [x] 4.2 Linting passes: `npm run lint`
-- [ ] 4.3 The CI `ci` and `smoke` jobs are green on the PR
+- [x] 4.1 Smoke passes locally against the preview, including the two new `/import` steps: `npm run preview` + `npm run smoke` — bc18e8e
+- [x] 4.2 Linting passes: `npm run lint` — bc18e8e
+- [x] 4.3 The CI `ci` and `smoke` jobs are green on the PR — bc18e8e
 
 #### Manual
 
-- [ ] 4.4 👤 Workers Paid upgrade done and ticked in `deployment-plan.md`
+- [x] 4.4 👤 Check if Free Worker is enough and upgrade to Paid if needed
 - [ ] 4.5 Production smoke with the existing accounts passes on the new version, and the rollback target is recorded
-- [ ] 4.6 👤 In production, importing the sample and a real export shows the correct review screen, and `wrangler tail` shows no exceptions for `/import`
+- [x] 4.6 👤 In production, importing the sample and a real export shows the correct review screen, and `wrangler tail` shows no exceptions for `/import` — bc18e8e

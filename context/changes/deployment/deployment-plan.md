@@ -239,7 +239,7 @@ Only connect Builds after Phase 5 passes, so the first auto-deploy lands on a Wo
 
 ## Follow-up gates (open, none run now)
 
-- [ ] **Upgrade to Workers Paid ($5/month) before CSV import ships.** Fresh-isolate requests already take 13–31 ms of CPU against the 10 ms Free limit (Phase 5); watch Workers Logs for error 1102 until then.
+- [ ] **Upgrade to Workers Paid ($5/month) when it is needed.** *(2026-12-22, user decision: no longer a gate for S-02, because the CSV import parses in the browser and adds no Worker CPU beyond rendering `/import`. Checked the same day on version `046d5c0e-…`, deployed by hand from the S-02 branch: 22 requests, all `ok`, no 1102, but CPU peaked at 46 ms on `/import` and 47 ms on `/auth/signin`, so there is no margin. Upgrade if error 1102 shows up; re-check before S-05, which calls an LLM from the Worker.)* Fresh-isolate requests already take 13–31 ms of CPU against the 10 ms Free limit (Phase 5); watch Workers Logs for error 1102 until then.
 - [x] Branch protection on `master`, requiring GitHub Actions CI to pass and work to go through PRs. Builds deploys every push regardless of CI. *(2026-11-29, change `user-data-isolation`: ruleset `master_ruleset` (PR, `ci` + `smoke` required, no bypass), enabled before PR #14 merged.)*
 - [ ] Before turning on preview builds, set up a separate `fin-assist-preview` Worker and its own Supabase project.
 - [ ] `OPENROUTER_API_KEY`: add it to `env.schema` and `wrangler secret put` it when prediction lands.

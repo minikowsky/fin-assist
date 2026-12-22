@@ -113,7 +113,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **PRD refs:** US-01, FR-007, FR-008, FR-009
 - **Prerequisites:** a real (anonymized) sample of the bank's CSV export in hand
 - **Parallel with:** F-01, S-01
-- **Blockers:** Upgrade to Workers Paid before this ships to production (10 ms CPU limit on Free; deployment-plan follow-up). This doesn't block planning or local work.
+- **Blockers:** None. The Workers Paid upgrade was postponed on 2026-12-22 until it is needed (parsing runs in the browser; see the deployment-plan follow-up).
 - **Unknowns:**
   - Exact CSV format: encoding, delimiter, columns, and how income, refunds and own-account transfers can be told apart. Owner: user (provides the sample). Block: no.
 - **Risk:** Highest-uncertainty slice on the north-star path. The "import is exact" guardrail (no record dropped, duplicated or altered) has to hold for real bank exports, not hand-made fixtures.
