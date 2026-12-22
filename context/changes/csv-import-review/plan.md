@@ -741,6 +741,6 @@ None. No table, no migration and no stored data. Rollback is a Worker version ro
 
 #### Manual
 
-- [x] 4.4 👤 Check if Free Worker is enough and upgrade to Paid if needed
-- [ ] 4.5 Production smoke with the existing accounts passes on the new version, and the rollback target is recorded
+- [x] 4.4 👤 Check if Free Worker is enough and upgrade to Paid if needed — c2b326d
+- [x] 4.5 Production smoke with the existing accounts passes on the new version, and the rollback target is recorded — bc18e8e
 - [x] 4.6 👤 In production, importing the sample and a real export shows the correct review screen, and `wrangler tail` shows no exceptions for `/import` — bc18e8e
