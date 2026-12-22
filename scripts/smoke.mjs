@@ -190,6 +190,11 @@ const steps = [
     { status: 302, location: `/auth/signin?next=%2Fdashboard%3Fset%3D${runId}` },
   ],
   [
+    "import redirects anonymous user",
+    () => A.request("/import"),
+    { status: 302, location: "/auth/signin?next=%2Fimport" },
+  ],
+  [
     "signin page is in Polish",
     () => A.request("/auth/signin"),
     { status: 200, bodyIncludes: ['lang="pl"', "Zaloguj się"] },
@@ -254,12 +259,19 @@ const steps = [
     location: `/auth/signin?error=invalid_credentials&next=%2Fdashboard%3Fset%3D${runId}`,
   }),
   ...returnToRequestedPageSteps("A", A),
+  // Only the page: the import itself runs in the browser and is covered by unit tests (src/lib/import/).
+  [
+    "A: import page renders for signed-in user",
+    () => A.request("/import"),
+    { status: 200, bodyIncludes: ["Import wyciągu z banku"] },
+  ],
   ...signInSteps("B", B),
 
   // ---- Cross-user isolation steps ----
   // A and B are both signed in here. Slices append their data assertions to this block, before the end marker:
   // A creates data, then B must not see it (bodyExcludes) or change it (status), and A must still see it.
   // Match on values unique to the run (e.g. include runId) so leftovers from earlier runs can't hide a leak.
+  // The CSV import (S-02) stores nothing, so it has no steps here; S-03 saves the first sets and adds them.
   [
     "A: dashboard shows A's email, not B's",
     () => A.request("/dashboard"),

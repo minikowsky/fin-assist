@@ -28,6 +28,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run lint` — ESLint with type-checked rules
 - `npm run lint:fix` — auto-fix lint issues
 - `npm run format` — Prettier (includes prettier-plugin-astro + prettier-plugin-tailwindcss)
+- `npm test` — Vitest unit tests (`vitest run`), colocated as `src/**/*.test.ts`, for pure modules only (no `astro:` imports, no component tests). `BANK_CSV_PATH=<file> npm test` also runs the import against a real bank export kept outside the repo and prints only counts. CI runs it on every push and PR.
 - `npm run smoke` — dependency-free auth-flow smoke test (`scripts/smoke.mjs`) against a running server, `BASE_URL` env (default `http://localhost:4321`). Runs two users (A and B) in separate sessions, signed in at the same time, and checks neither sees the other's data; slices append data assertions to its "Cross-user isolation steps" block. By default it signs up two fresh users; existing-account runs (production) need all of `SMOKE_EMAIL`/`SMOKE_PASSWORD` and `SMOKE_EMAIL_B`/`SMOKE_PASSWORD_B`, and a partial set exits `1` before any request. Run after dependency upgrades; CI runs it against the production preview with a local Supabase.
 - `npm run db:check` — dependency-free destructive-migration guard (`scripts/check-migrations.mjs`) over `supabase/migrations/*.sql`; prints `file:line` per violation. CI runs it on every push and PR.
 - `npm run test:db` — pgTAP database tests (`supabase test db`, `supabase/tests/database/`) against the local Supabase: the RLS catalog guard and the two-user isolation fixture. CI runs it in the smoke job.
@@ -54,6 +55,12 @@ Full server-side rendering (`output: "server"` in astro.config.mjs). All pages a
 - Confirmation email template: the source of truth is `supabase/templates/confirmation.html` (body) and its subject in `supabase/config.toml` (`[auth.email.template.confirmation]`). Production doesn't read them: paste both into the dashboard (Authentication → Emails → Templates → Confirm signup) by hand.
 - Protected page example: `src/pages/dashboard.astro`
 
+### CSV import
+
+- `/import` (`src/pages/import.astro`, island in `src/components/import/`) imports a PKO BP iPKO account-history CSV. Decoding, parsing and masking run only in the browser, in `src/lib/import/`; the entry point is `importBankFile()`. The raw file is never uploaded: only masked records may leave the browser.
+- Masking (`mask.ts`): every number of 6+ digits in the title and details, including one split by single spaces, keeps its first and last 2 characters, and the rest becomes `*`. It is re-applied on every edit, so it must stay idempotent. Amount and date are never changed.
+- Fixture `src/lib/import/__fixtures__/pko-sample.csv` is Windows-1250: edit it only in an editor set to that encoding. Saving it as UTF-8 destroys the Polish letters for good (`.gitattributes` keeps `*.csv` bytes as they are).
+
 ## Environment
 
 - Node.js v22.14.0 (see `.nvmrc`)
@@ -65,7 +72,7 @@ Full server-side rendering (`output: "server"` in astro.config.mjs). All pages a
 
 ## CI
 
-GitHub Actions workflow (`.github/workflows/ci.yml`) runs `astro sync` + lint + `astro check` + build, plus a smoke job against a local Supabase, on every push and PR to master. It never deploys. Requires `SUPABASE_URL` and `SUPABASE_KEY` repository secrets for the build step.
+GitHub Actions workflow (`.github/workflows/ci.yml`) runs `astro sync` + lint + `astro check` + unit tests (`npm test`) + build, plus a smoke job against a local Supabase, on every push and PR to master. It never deploys. Requires `SUPABASE_URL` and `SUPABASE_KEY` repository secrets for the build step.
 
 Production deploys come from **Cloudflare Workers Builds** on every push to `master` (build command `npx astro sync && npm run lint && npx astro check && npm run build`, deploy `npm run db:deploy && npx wrangler deploy`, preview builds off). Pending Supabase migrations are applied to production before each deploy, through the encrypted Builds variable `SUPABASE_DB_URL` (Session pooler URL; Builds-only, never a Worker runtime secret); a failed guard or push stops the deploy. Builds runs independently of GitHub Actions, but `master` is protected by a ruleset: changes land only through a PR with the `ci` and `smoke` checks green, with no bypass. `npx astro sync` must run before lint on a clean checkout, because `.astro/` is gitignored. Production: `https://fin-assist.minik.workers.dev`; the rollback target is tracked in `context/changes/deployment/deployment-plan.md`.
 

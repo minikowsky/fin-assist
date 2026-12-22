@@ -714,29 +714,29 @@ None. No table, no migration and no stored data. Rollback is a Worker version ro
 
 #### Automated
 
-- [x] 3.1 Unit tests pass: `npm test`
-- [x] 3.2 Linting passes: `npm run lint`
-- [x] 3.3 Type checking passes: `npx astro check`
-- [x] 3.4 Production build passes: `npm run build`
-- [x] 3.5 Existing smoke still passes against the preview: `npm run preview` + `npm run smoke`
+- [x] 3.1 Unit tests pass: `npm test` — 2f0e9de
+- [x] 3.2 Linting passes: `npm run lint` — 2f0e9de
+- [x] 3.3 Type checking passes: `npx astro check` — 2f0e9de
+- [x] 3.4 Production build passes: `npm run build` — 2f0e9de
+- [x] 3.5 Existing smoke still passes against the preview: `npm run preview` + `npm run smoke` — 2f0e9de
 
 #### Manual
 
-- [x] 3.6 Anonymous `/import` redirects to sign-in and, after signing in, returns to `/import`; the dashboard link opens it
-- [x] 3.7 Uploading the sample shows 93 records, all `?`; dates, amounts and titles match the file on spot-checked rows (e.g. lines 3, 5, 46, 94); numbers are masked
-- [x] 3.8 Picking categories lowers the `?` count; the special categories appear in their own group
-- [x] 3.9 The edit dialog changes date, title, amount and details; a typed 9-digit phone number (contiguous or space-separated) is masked on save; invalid date or amount and an empty title show inline errors
-- [x] 3.10 A UTF-8 re-saved copy of the sample shows the same 93 records; the damaged U+FFFD copy shows the damaged-file message; an `.xlsx`, PDF or other CSV shows the wrong-format message
-- [x] 3.11 A copy of the sample with one row changed to `Blokada` and one row's amount broken shows 91 records, the holds notice and the rejected line with its reason
-- [x] 3.12 Reloading or leaving with records loaded asks for confirmation
-- [x] 3.13 Dialog, select and table are readable in the dark styling in Chrome and Firefox (plus Edge and Safari where available)
+- [x] 3.6 Anonymous `/import` redirects to sign-in and, after signing in, returns to `/import`; the dashboard link opens it — 2f0e9de
+- [x] 3.7 Uploading the sample shows 93 records, all `?`; dates, amounts and titles match the file on spot-checked rows (e.g. lines 3, 5, 46, 94); numbers are masked — 2f0e9de
+- [x] 3.8 Picking categories lowers the `?` count; the special categories appear in their own group — 2f0e9de
+- [x] 3.9 The edit dialog changes date, title, amount and details; a typed 9-digit phone number (contiguous or space-separated) is masked on save; invalid date or amount and an empty title show inline errors — 2f0e9de
+- [x] 3.10 A UTF-8 re-saved copy of the sample shows the same 93 records; the damaged U+FFFD copy shows the damaged-file message; an `.xlsx`, PDF or other CSV shows the wrong-format message — 2f0e9de
+- [x] 3.11 A copy of the sample with one row changed to `Blokada` and one row's amount broken shows 91 records, the holds notice and the rejected line with its reason — 2f0e9de
+- [x] 3.12 Reloading or leaving with records loaded asks for confirmation — 2f0e9de
+- [x] 3.13 Dialog, select and table are readable in the dark styling in Chrome and Firefox (plus Edge and Safari where available) — 2f0e9de
 
 ### Phase 4: Smoke test, docs and production rollout
 
 #### Automated
 
-- [ ] 4.1 Smoke passes locally against the preview, including the two new `/import` steps: `npm run preview` + `npm run smoke`
-- [ ] 4.2 Linting passes: `npm run lint`
+- [x] 4.1 Smoke passes locally against the preview, including the two new `/import` steps: `npm run preview` + `npm run smoke`
+- [x] 4.2 Linting passes: `npm run lint`
 - [ ] 4.3 The CI `ci` and `smoke` jobs are green on the PR
 
 #### Manual

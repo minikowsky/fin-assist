@@ -51,6 +51,14 @@ MVP first flow (first session):
 - Import is exact: no record is dropped, duplicated, or altered (amount, date, title) by the import itself; a record's data changes only when the user edits it.
 - A user's own rule or manual category choice is never overridden by a predicted category.
 
+> Revised 2026-12-20 (S-02): deliberate exceptions to "Import is exact". Amount and date are never changed by the import, but:
+>
+> - Numbers of 6 or more digits (card, phone and account numbers, PESEL, references) are masked in the title and details. A number split by `-` (e.g. `600-700-800`) is not masked, so one typed in an edit is stored as typed.
+> - The bank's CSV has no title column. The title is derived: the merchant or counterparty, else the transaction type.
+> - Pending holds (`Blokada`) are skipped, with a visible count.
+> - Unreadable rows are skipped, with a visible list of their line numbers.
+> - `Data waluty` and `Saldo po transakcji` are not imported.
+
 ## User Stories
 
 ### US-01: User categorizes a month of expenses from a bank CSV
