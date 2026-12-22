@@ -684,63 +684,63 @@ None. No table, no migration and no stored data. Rollback is a Worker version ro
 
 #### Automated
 
-- [x] 1.1 Unit tests pass: `npm test` (fixture, encoding variants, format variants and rejections) — 5fd6ac8
-- [x] 1.2 Linting passes: `npm run lint` — 5fd6ac8
-- [x] 1.3 Type checking passes: `npx astro check` — 5fd6ac8
-- [x] 1.4 Production build passes: `npm run build` — 5fd6ac8
-- [x] 1.5 A single Vite version is installed: `npm ls vite` — 5fd6ac8
-- [x] 1.6 The CI `ci` job runs `npm test` and is green on the PR — 5fd6ac8
+- [x] 1.1 Unit tests pass: `npm test` (fixture, encoding variants, format variants and rejections) — bc3b777
+- [x] 1.2 Linting passes: `npm run lint` — bc3b777
+- [x] 1.3 Type checking passes: `npx astro check` — bc3b777
+- [x] 1.4 Production build passes: `npm run build` — bc3b777
+- [x] 1.5 A single Vite version is installed: `npm ls vite` — bc3b777
+- [x] 1.6 The CI `ci` job runs `npm test` and is green on the PR — bc3b777
 
 #### Manual
 
-- [x] 1.7 👤 `BANK_CSV_PATH=<unmodified real export> npm test` passes the file-level checks and prints only counts — 5fd6ac8
+- [x] 1.7 👤 `BANK_CSV_PATH=<unmodified real export> npm test` passes the file-level checks and prints only counts — bc3b777
 
 ### Phase 2: Record mapping and masking
 
 #### Automated
 
-- [x] 2.1 Unit tests pass: `npm test` (masking table and idempotency, title rules, fixture mapping, hand-made row rules, review-state) — 8d8d23f
-- [x] 2.2 Fixture mapping yields 93 records with 8 positive and 85 negative amounts, 0 holds and 0 rejected rows (test) — 8d8d23f
-- [x] 2.3 No title or details mapped from the fixture contains a run of 6+ digits (test) — 8d8d23f
-- [x] 2.4 Linting passes: `npm run lint` — 8d8d23f
-- [x] 2.5 Type checking passes: `npx astro check` — 8d8d23f
-- [x] 2.6 Production build passes: `npm run build` — 8d8d23f
+- [x] 2.1 Unit tests pass: `npm test` (masking table and idempotency, title rules, fixture mapping, hand-made row rules, review-state) — cea3e7a
+- [x] 2.2 Fixture mapping yields 93 records with 8 positive and 85 negative amounts, 0 holds and 0 rejected rows (test) — cea3e7a
+- [x] 2.3 No title or details mapped from the fixture contains a run of 6+ digits (test) — cea3e7a
+- [x] 2.4 Linting passes: `npm run lint` — cea3e7a
+- [x] 2.5 Type checking passes: `npx astro check` — cea3e7a
+- [x] 2.6 Production build passes: `npm run build` — cea3e7a
 
 #### Manual
 
-- [x] 2.7 👤 `BANK_CSV_PATH=<unmodified real export> npm test` reports 0 rejected rows, and records + holds = data rows — 8d8d23f
+- [x] 2.7 👤 `BANK_CSV_PATH=<unmodified real export> npm test` reports 0 rejected rows, and records + holds = data rows — cea3e7a
 
 ### Phase 3: Import page and review screen
 
 #### Automated
 
-- [x] 3.1 Unit tests pass: `npm test` — 2f0e9de
-- [x] 3.2 Linting passes: `npm run lint` — 2f0e9de
-- [x] 3.3 Type checking passes: `npx astro check` — 2f0e9de
-- [x] 3.4 Production build passes: `npm run build` — 2f0e9de
-- [x] 3.5 Existing smoke still passes against the preview: `npm run preview` + `npm run smoke` — 2f0e9de
+- [x] 3.1 Unit tests pass: `npm test` — f9cb784
+- [x] 3.2 Linting passes: `npm run lint` — f9cb784
+- [x] 3.3 Type checking passes: `npx astro check` — f9cb784
+- [x] 3.4 Production build passes: `npm run build` — f9cb784
+- [x] 3.5 Existing smoke still passes against the preview: `npm run preview` + `npm run smoke` — f9cb784
 
 #### Manual
 
-- [x] 3.6 Anonymous `/import` redirects to sign-in and, after signing in, returns to `/import`; the dashboard link opens it — 2f0e9de
-- [x] 3.7 Uploading the sample shows 93 records, all `?`; dates, amounts and titles match the file on spot-checked rows (e.g. lines 3, 5, 46, 94); numbers are masked — 2f0e9de
-- [x] 3.8 Picking categories lowers the `?` count; the special categories appear in their own group — 2f0e9de
-- [x] 3.9 The edit dialog changes date, title, amount and details; a typed 9-digit phone number (contiguous or space-separated) is masked on save; invalid date or amount and an empty title show inline errors — 2f0e9de
-- [x] 3.10 A UTF-8 re-saved copy of the sample shows the same 93 records; the damaged U+FFFD copy shows the damaged-file message; an `.xlsx`, PDF or other CSV shows the wrong-format message — 2f0e9de
-- [x] 3.11 A copy of the sample with one row changed to `Blokada` and one row's amount broken shows 91 records, the holds notice and the rejected line with its reason — 2f0e9de
-- [x] 3.12 Reloading or leaving with records loaded asks for confirmation — 2f0e9de
-- [x] 3.13 Dialog, select and table are readable in the dark styling in Chrome and Firefox (plus Edge and Safari where available) — 2f0e9de
+- [x] 3.6 Anonymous `/import` redirects to sign-in and, after signing in, returns to `/import`; the dashboard link opens it — f9cb784
+- [x] 3.7 Uploading the sample shows 93 records, all `?`; dates, amounts and titles match the file on spot-checked rows (e.g. lines 3, 5, 46, 94); numbers are masked — f9cb784
+- [x] 3.8 Picking categories lowers the `?` count; the special categories appear in their own group — f9cb784
+- [x] 3.9 The edit dialog changes date, title, amount and details; a typed 9-digit phone number (contiguous or space-separated) is masked on save; invalid date or amount and an empty title show inline errors — f9cb784
+- [x] 3.10 A UTF-8 re-saved copy of the sample shows the same 93 records; the damaged U+FFFD copy shows the damaged-file message; an `.xlsx`, PDF or other CSV shows the wrong-format message — f9cb784
+- [x] 3.11 A copy of the sample with one row changed to `Blokada` and one row's amount broken shows 91 records, the holds notice and the rejected line with its reason — f9cb784
+- [x] 3.12 Reloading or leaving with records loaded asks for confirmation — f9cb784
+- [x] 3.13 Dialog, select and table are readable in the dark styling in Chrome and Firefox (plus Edge and Safari where available) — f9cb784
 
 ### Phase 4: Smoke test, docs and production rollout
 
 #### Automated
 
-- [x] 4.1 Smoke passes locally against the preview, including the two new `/import` steps: `npm run preview` + `npm run smoke` — bc18e8e
-- [x] 4.2 Linting passes: `npm run lint` — bc18e8e
-- [x] 4.3 The CI `ci` and `smoke` jobs are green on the PR — bc18e8e
+- [x] 4.1 Smoke passes locally against the preview, including the two new `/import` steps: `npm run preview` + `npm run smoke` — bba0650
+- [x] 4.2 Linting passes: `npm run lint` — bba0650
+- [x] 4.3 The CI `ci` and `smoke` jobs are green on the PR — bba0650
 
 #### Manual
 
-- [x] 4.4 👤 Check if Free Worker is enough and upgrade to Paid if needed — c2b326d
-- [x] 4.5 Production smoke with the existing accounts passes on the new version, and the rollback target is recorded — bc18e8e
-- [x] 4.6 👤 In production, importing the sample and a real export shows the correct review screen, and `wrangler tail` shows no exceptions for `/import` — bc18e8e
+- [x] 4.4 👤 Check if Free Worker is enough and upgrade to Paid if needed — 9bf7d50
+- [x] 4.5 Production smoke with the existing accounts passes on the new version, and the rollback target is recorded — bba0650
+- [x] 4.6 👤 In production, importing the sample and a real export shows the correct review screen, and `wrangler tail` shows no exceptions for `/import` — bba0650

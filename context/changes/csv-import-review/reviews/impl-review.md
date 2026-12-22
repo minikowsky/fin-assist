@@ -22,7 +22,7 @@
 
 ## Success criteria evidence
 
-- Run on 2026-12-22 at `f33f6e1`: `npm test` (122 passed, 1 skipped), `npm run lint`, `npx astro check` (0 errors), `npm run build`, `npm ls vite` (only 8.3.0). All pass.
+- Run on 2026-12-22 at `57eb2a3`: `npm test` (122 passed, 1 skipped), `npm run lint`, `npx astro check` (0 errors), `npm run build`, `npm ls vite` (only 8.3.0). All pass.
 - `npm run smoke` against a local preview and the local Supabase: all steps pass, including both `/import` steps.
 - PR #21: `ci` and `smoke` are green.
 - The skipped test is the real-export check (`BANK_CSV_PATH`). The review had no real export, so 1.7 and 2.7 rest on the user's own run.
@@ -58,10 +58,10 @@
 - **Detail**: The repository is public and this branch is pushed. Other long numbers in the sample follow placeholder patterns such as `000000123456789`, except an 8-digit number (line 21, title of a transfer to NETIA) and two 17-digit numbers (lines 54 and 56, mobile payment references). They look like real values missed during anonymization; only the user can confirm. `61600636` (line 22) also differs, but it is part of a merchant name and a planned test case.
 - **Fix**: Replace the three numbers with same-length placeholders in both files, using a byte-safe command so the Windows-1250 encoding survives.
   - Strength: Removes them from the current files; no test depends on these values.
-  - Tradeoff: They stay in the pushed history (from `99109e6`) and in PR #21. Removing them there means rewriting the branch, and GitHub may still keep the old commits.
+  - Tradeoff: They stay in the pushed history (from `50a42b0`) and in PR #21. Removing them there means rewriting the branch, and GitHub may still keep the old commits.
   - Confidence: MED — the pattern mismatch is certain, but whether the values are real is not.
   - Blind spot: Names, merchants and amounts were not judged; the user knows which are real.
-- **Decision**: FIXED in both files; the old values remain in the pushed branch history
+- **Decision**: FIXED in both files, and removed from the branch history by a rewrite on 2026-12-23 (commit hashes in the docs updated to match)
 
 ### F3 — Phone numbers typed with non-breaking spaces or dots are not masked
 
