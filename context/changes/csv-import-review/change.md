@@ -1,7 +1,7 @@
 ---
 change_id: csv-import-review
 title: Import a bank CSV and review every record
-status: implemented
+status: impl_reviewed
 created: 2026-12-20
 updated: 2026-12-22
 archived_at: null

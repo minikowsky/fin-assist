@@ -20,6 +20,8 @@ const MASKED: [string, string][] = [
   ["3,300000%", "3,30**00%"],
   ["NR 12345678901234567890123456 3 M DO 28-01-2027", "NR 12**********************56 3 M DO 28-01-2027"],
   ["KAPITAŁ: 0,00 12345678901234567890123456", "KAPITAŁ: 0,00 12**********************56"],
+  // A lone digit between two numbers: one pass would leave `12 36******00`, which the next edit would mask further.
+  ["ul. Długa 12 3 600700800", "ul. Długa 12********00"],
 ];
 
 const UNCHANGED = [
@@ -51,7 +53,10 @@ describe("maskNumbers", () => {
 
   it("joins groups across exactly one space only", () => {
     expect(maskNumbers("telefon 600 700 800")).toBe("telefon 60*****00");
+    expect(maskNumbers("600\u00a0700\u00a0800")).toBe("60*****00");
+    expect(maskNumbers("600\u202f700 800")).toBe("60*****00");
     expect(maskNumbers("600  700  800")).toBe("600  700  800");
+    expect(maskNumbers("600.700.800")).toBe("600.700.800");
     // A one-digit group never joins: `3 M` after an account number stays as written.
     expect(maskNumbers("12345 6")).toBe("12345 6");
   });

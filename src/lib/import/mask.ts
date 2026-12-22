@@ -2,6 +2,8 @@
 // digits is masked before the data can reach the database or the AI model. Re-applied on every edit, so it must be
 // idempotent: a masked token keeps its first and last 2 characters and has at most 4 digits left.
 const MIN_MASKED_DIGITS = 6;
+// An ordinary or non-breaking space; text pasted from a web page often has the latter.
+const JOINING_SPACE = /[ \u00a0\u202f]/;
 
 interface Group {
   start: number;
@@ -34,7 +36,7 @@ function isFraction(text: string, group: Group): boolean {
 function joinsPrevious(text: string, previous: Group, group: Group): boolean {
   return (
     group.start === previous.end + 1 &&
-    text.charAt(previous.end) === " " &&
+    JOINING_SPACE.test(text.charAt(previous.end)) &&
     isDigit(text.charAt(group.start)) &&
     group.digits >= 2 &&
     !isFraction(text, previous)
@@ -42,11 +44,11 @@ function joinsPrevious(text: string, previous: Group, group: Group): boolean {
 }
 
 function maskToken(token: string): string {
-  const compact = token.replace(/ /g, "");
+  const compact = token.replace(/[ \u00a0\u202f]/g, "");
   return compact.slice(0, 2) + "*".repeat(compact.length - 4) + compact.slice(-2);
 }
 
-export function maskNumbers(text: string): string {
+function maskOnce(text: string): string {
   const tokens: Group[][] = [];
   for (const group of findGroups(text)) {
     const token = tokens.at(-1);
@@ -66,4 +68,11 @@ export function maskNumbers(text: string): string {
     position = end;
   }
   return output + text.slice(position);
+}
+
+// Repeated until stable: a masked token can join the number before it, which its lone first digit could not
+// (`12 3 600700800`). Every pass that changes the text leaves fewer digits or spaces, so this ends.
+export function maskNumbers(text: string): string {
+  const masked = maskOnce(text);
+  return masked === text ? masked : maskNumbers(masked);
 }

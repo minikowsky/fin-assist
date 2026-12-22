@@ -53,7 +53,7 @@ MVP first flow (first session):
 
 > Revised 2026-12-20 (S-02): deliberate exceptions to "Import is exact". Amount and date are never changed by the import, but:
 >
-> - Numbers of 6 or more digits (card, phone and account numbers, PESEL, references) are masked in the title and details. A number split by `-` (e.g. `600-700-800`) is not masked, so one typed in an edit is stored as typed.
+> - Numbers of 6 or more digits (card, phone and account numbers, PESEL, references) are masked in the title and details. A number split by `-`, `.`, tabs or double spaces (e.g. `600-700-800`) is not masked, so one typed in an edit is stored as typed.
 > - The bank's CSV has no title column. The title is derived: the merchant or counterparty, else the transaction type.
 > - Pending holds (`Blokada`) are skipped, with a visible count.
 > - Unreadable rows are skipped, with a visible list of their line numbers.

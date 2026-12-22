@@ -23,7 +23,7 @@ export function ImportSummaryPanel({ summary, uncategorizedCount }: ImportSummar
         </span>
       </p>
       {skippedHolds > 0 && (
-        <p>Pominięto {skippedHolds} blokad (transakcje oczekujące, pojawią się w kolejnym wyciągu)</p>
+        <p>Pominięte blokady: {skippedHolds} (transakcje oczekujące, pojawią się w kolejnym wyciągu)</p>
       )}
       {rejectedRows.length > 0 && (
         <div className="text-red-300">
