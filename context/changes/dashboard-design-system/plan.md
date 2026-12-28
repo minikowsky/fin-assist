@@ -294,17 +294,17 @@ No data changes. Rollback is a revert of the change's commits followed by `npm c
 
 #### Automated
 
-- [ ] 1.1 Lint passes: `npm run lint`
-- [ ] 1.2 Type check passes: `npx astro check`
-- [ ] 1.3 Unit tests pass: `npm test`
-- [ ] 1.4 Production build passes: `npm run build`
-- [ ] 1.5 No `"use client"` and no import from `"cn"` remain in `src`
+- [x] 1.1 Lint passes: `npm run lint`
+- [x] 1.2 Type check passes: `npx astro check`
+- [x] 1.3 Unit tests pass: `npm test`
+- [x] 1.4 Production build passes: `npm run build`
+- [x] 1.5 No `"use client"` and no import from `"cn"` remain in `src`
 
 #### Manual
 
-- [ ] 1.6 `/import` is still dark; loading a file, picking a category, editing a record and the validation error all work
-- [ ] 1.7 The details field in the edit dialog can be resized
-- [ ] 1.8 Sign-in and sign-up pages are still readable and work
+- [x] 1.6 `/import` is still dark; loading a file, picking a category, editing a record and the validation error all work
+- [x] 1.7 The details field in the edit dialog can be resized
+- [x] 1.8 Sign-in and sign-up pages are still readable and work
 
 ### Phase 2: Token Values
 

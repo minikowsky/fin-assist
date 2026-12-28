@@ -126,7 +126,7 @@ export function EditRecordDialog({ record, onSave, onCancel }: EditRecordDialogP
           <EditField id="record-details" label="Szczegóły transakcji" error={errors.details}>
             <Textarea
               {...errorProps("record-details", errors.details)}
-              className="max-h-72 min-h-40"
+              className="max-h-72 min-h-40 resize-y"
               value={input.details}
               onChange={(event) => {
                 change("details", "details", event.target.value);
