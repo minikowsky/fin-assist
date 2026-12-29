@@ -1,7 +1,7 @@
 ---
 change_id: dashboard-design-system
 title: Restyle the dashboard on shared design tokens (shadcn preset, light theme)
-status: implemented
+status: impl_reviewed
 created: 2026-12-28
 updated: 2026-12-29
 archived_at: null
