@@ -320,10 +320,10 @@ No data changes. Rollback is a revert of the change's commits.
 
 #### Automated
 
-- [x] 4.1 `node scripts/check-ui-literals.mjs` passes on every file the `lint-staged` entry lists, and `npx lint-staged` fails while an auth file with a literal colour is staged
-- [x] 4.2 `/dev/kitchen-sink` returns 200 under `npm run dev` and 404 from the production preview
-- [x] 4.3 Lint, type check and build pass: `npm run lint && npx astro check && npm run build`
+- [x] 4.1 `node scripts/check-ui-literals.mjs` passes on every file the `lint-staged` entry lists, and `npx lint-staged` fails while an auth file with a literal colour is staged — b718ef2
+- [x] 4.2 `/dev/kitchen-sink` returns 200 under `npm run dev` and 404 from the production preview — b718ef2
+- [x] 4.3 Lint, type check and build pass: `npm run lint && npx astro check && npm run build` — b718ef2
 
 #### Manual
 
-- [x] 4.4 Hover, focus, disabled, error and loading are clearly different in screenshots at 1280 px and 375 px
+- [x] 4.4 Hover, focus, disabled, error and loading are clearly different in screenshots at 1280 px and 375 px — b718ef2
