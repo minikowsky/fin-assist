@@ -67,6 +67,9 @@
     ],
     "*.{json,css,md}": [
       "prettier --write"
+    ],
+    "{src/pages/dashboard.astro,src/components/dashboard/*.astro,src/pages/dev/kitchen-sink.astro}": [
+      "node scripts/check-ui-literals.mjs"
     ]
   },
   "overrides": {

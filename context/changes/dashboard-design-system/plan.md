@@ -335,25 +335,25 @@ No data changes. Rollback is a revert of the change's commits followed by `npm c
 
 #### Automated
 
-- [x] 4.1 `/dev/kitchen-sink` returns 200 under `npm run dev`
-- [x] 4.2 `/dev/kitchen-sink` returns 404 from the production preview: `npm run build && npm run preview`
-- [x] 4.3 The literal-colour scan finds 0 matches in `kitchen-sink.astro`
-- [x] 4.4 Lint and type check pass: `npm run lint && npx astro check`
+- [x] 4.1 `/dev/kitchen-sink` returns 200 under `npm run dev` — ebe8d90
+- [x] 4.2 `/dev/kitchen-sink` returns 404 from the production preview: `npm run build && npm run preview` — ebe8d90
+- [x] 4.3 The literal-colour scan finds 0 matches in `kitchen-sink.astro` — ebe8d90
+- [x] 4.4 Lint and type check pass: `npm run lint && npx astro check` — ebe8d90
 
 #### Manual
 
-- [x] 4.5 Default, hover, focus-visible and disabled are clearly different in the 1280 px and 375 px screenshots
-- [x] 4.6 Each N/A reason is still true
+- [x] 4.5 Default, hover, focus-visible and disabled are clearly different in the 1280 px and 375 px screenshots — ebe8d90
+- [x] 4.6 Each N/A reason is still true — ebe8d90
 
 ### Phase 5: Guard
 
 #### Automated
 
-- [ ] 5.1 The script exits 0 on the three cleaned paths and 1 on `src/pages/import.astro`
-- [ ] 5.2 With `bg-purple-600` staged in `dashboard.astro`, `npx lint-staged` fails; the test edit is then reverted
-- [ ] 5.3 `CLAUDE.md` and `AGENTS.md` are still identical, and their 10x-cli block is unchanged
-- [ ] 5.4 Lint passes: `npm run lint`
+- [x] 5.1 The script exits 0 on the three cleaned paths and 1 on `src/pages/import.astro`
+- [x] 5.2 With `bg-purple-600` staged in `dashboard.astro`, `npx lint-staged` fails; the test edit is then reverted
+- [x] 5.3 `CLAUDE.md` and `AGENTS.md` are still identical, and their 10x-cli block is unchanged
+- [x] 5.4 Lint passes: `npm run lint`
 
 #### Manual
 
-- [ ] 5.5 The UI rule is short and clear enough to follow without reading this plan
+- [x] 5.5 The UI rule is short and clear enough to follow without reading this plan

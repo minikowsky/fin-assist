@@ -7,7 +7,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Path alias**: `@/*` maps to `./src/*` (tsconfig paths).
 - **Astro components** for static content/layout; **React components** only when interactivity is needed.
 - **Tailwind class merging**: use the `cn()` helper from `@/lib/utils` (clsx + tailwind-merge) for conditional/merged class names. Do not concatenate class strings manually.
-- **shadcn/ui**: components live in `src/components/ui/`, "new-york" style variant. Install new ones with `npx shadcn@latest add [name]`.
+- **shadcn/ui**: components live in `src/components/ui/`, "radix-rhea" style variant. Check there before creating a component; add missing ones with `npx shadcn@latest add [name]`. After any shadcn command, remove `"use client"`, import `cn` from `@/lib/utils` (not the `cn` package) and run `npm run lint:fix`.
+- **UI colours**: use the tokens in `src/styles/global.css` through their role classes (`bg-primary`, `text-muted-foreground`). No literal colours (`bg-purple-600`, `#fff`) or arbitrary values (`w-[37px]`) in views. `/import` and the auth pages still have old literals: don't copy them.
+  - Show every state of a view on the development-only page `src/pages/dev/kitchen-sink.astro` (`/dev/kitchen-sink`).
+  - When a view is moved to tokens, add its path to the `check-ui-literals.mjs` entry of `lint-staged` in `package.json`.
 - **API routes**: use uppercase `GET`, `POST` exports; validate input with zod.
 - **Supabase migrations**: `supabase/migrations/` using naming format `YYYYMMDDHHmmss_short_description.sql` (description in lowercase `a-z0-9_`). They are applied to production automatically on push to `master`.
   - **Additive only**: each migration must stay backward-compatible with the running Worker; do destructive changes as expand/contract. `npm run db:check` (CI) blocks any `DROP` except `POLICY|TRIGGER|FUNCTION|INDEX|CONSTRAINT|DEFAULT|NOT NULL`, plus `CASCADE` (except a foreign key's `on delete|update cascade`), `TRUNCATE`, `RENAME`, `ALTER COLUMN … [SET DATA] TYPE` and `DELETE FROM`. It ignores comments, but not string literals or `$$…$$` bodies, so a function body that deletes rows is blocked too. `UPDATE` backfills are allowed; review them.
@@ -31,10 +34,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm test` — Vitest unit tests (`vitest run`), colocated as `src/**/*.test.ts`, for pure modules only (no `astro:` imports, no component tests). `BANK_CSV_PATH=<file> npm test` also runs the import against a real bank export kept outside the repo and prints only counts. CI runs it on every push and PR.
 - `npm run smoke` — dependency-free auth-flow smoke test (`scripts/smoke.mjs`) against a running server, `BASE_URL` env (default `http://localhost:4321`). Runs two users (A and B) in separate sessions, signed in at the same time, and checks neither sees the other's data; slices append data assertions to its "Cross-user isolation steps" block. By default it signs up two fresh users; existing-account runs (production) need all of `SMOKE_EMAIL`/`SMOKE_PASSWORD` and `SMOKE_EMAIL_B`/`SMOKE_PASSWORD_B`, and a partial set exits `1` before any request. Run after dependency upgrades; CI runs it against the production preview with a local Supabase.
 - `npm run db:check` — dependency-free destructive-migration guard (`scripts/check-migrations.mjs`) over `supabase/migrations/*.sql`; prints `file:line` per violation. CI runs it on every push and PR.
+- `node scripts/check-ui-literals.mjs <file>...` — dependency-free literal-colour guard for views already on tokens; prints `file:line` per match. Runs on commit through lint-staged, not in CI.
 - `npm run test:db` — pgTAP database tests (`supabase test db`, `supabase/tests/database/`) against the local Supabase: the RLS catalog guard and the two-user isolation fixture. CI runs it in the smoke job.
 - `npm run db:deploy` — applies pending migrations to the database at `SUPABASE_DB_URL` (`scripts/db-deploy.mjs`): fails if the variable is unset, runs the `db:check` guard, then `supabase db push --remote=<url> --yes`; never prints the URL. `-- --dry-run` lists pending migrations only. Workers Builds runs it before every deploy; by hand, only from an up-to-date `master`.
 
-Pre-commit hooks: husky + lint-staged runs `eslint --fix` on `*.{ts,tsx,astro}` and `prettier --write` on `*.{json,css,md}`.
+Pre-commit hooks: husky + lint-staged runs `eslint --fix` on `*.{ts,tsx,astro}` and `prettier --write` on `*.{json,css,md}`, and `check-ui-literals.mjs` on the views already moved to tokens.
 
 ## Architecture
 
