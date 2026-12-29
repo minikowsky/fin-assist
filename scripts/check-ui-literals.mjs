@@ -6,7 +6,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 // The /10x-ui hardcoded-value scan, plus the dark-look `bg-cosmic` utility.
-const PROPERTY = "bg|text|border|ring|outline|from|via|to|fill|stroke|shadow|divide";
+const PROPERTY =
+  "bg|text|placeholder|border(?:-(?:[trblxyse]|bs|be))?|ring|outline|from|via|to|fill|stroke|shadow|divide";
 const COLOUR =
   "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|" +
   "fuchsia|pink|rose|white|black";

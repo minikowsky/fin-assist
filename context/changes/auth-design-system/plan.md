@@ -277,33 +277,33 @@ No data changes. Rollback is a revert of the change's commits.
 
 #### Automated
 
-- [x] 1.1 Lint, type check, unit tests and build pass: `npm run lint && npx astro check && npm test && npm run build`
-- [x] 1.2 Smoke test passes against a local Supabase: `npm run smoke`
-- [x] 1.3 With a stalled server, two clicks send 1 POST and the button shows its loading text (one-off browser script, not committed)
+- [x] 1.1 Lint, type check, unit tests and build pass: `npm run lint && npx astro check && npm test && npm run build` — b390097
+- [x] 1.2 Smoke test passes against a local Supabase: `npm run smoke` — b390097
+- [x] 1.3 With a stalled server, two clicks send 1 POST and the button shows its loading text (one-off browser script, not committed) — b390097
 
 #### Manual
 
-- [x] 1.4 An empty submit focuses the email field
-- [x] 1.5 Back after a submit gives a working button
-- [x] 1.6 A wrong password moves focus to the server error
-- [x] 1.7 Stop during a slow submit gives a working button after about 10 s
+- [x] 1.4 An empty submit focuses the email field — b390097
+- [x] 1.5 Back after a submit gives a working button — b390097
+- [x] 1.6 A wrong password moves focus to the server error — b390097
+- [x] 1.7 Stop during a slow submit gives a working button after about 10 s — b390097
 
 ### Phase 2: Look
 
 #### Automated
 
-- [ ] 2.1 The updated guard finds 0 matches: `node scripts/check-ui-literals.mjs src/pages/auth/*.astro src/components/auth/*`
-- [ ] 2.2 The guard exits 1 on a scratch file with `placeholder-white/40` and `border-t-white`
-- [ ] 2.3 Lint, type check and build pass: `npm run lint && npx astro check && npm run build`
-- [ ] 2.4 Smoke test passes against a local Supabase: `npm run smoke`
-- [ ] 2.5 No auth page scrolls horizontally at 375 px (one-off browser script, not committed)
+- [x] 2.1 The updated guard finds 0 matches: `node scripts/check-ui-literals.mjs src/pages/auth/*.astro src/components/auth/*`
+- [x] 2.2 The guard exits 1 on a scratch file with `placeholder-white/40` and `border-t-white`
+- [x] 2.3 Lint, type check and build pass: `npm run lint && npx astro check && npm run build`
+- [x] 2.4 Smoke test passes against a local Supabase: `npm run smoke`
+- [x] 2.5 No auth page scrolls horizontally at 375 px (one-off browser script, not committed)
 
 #### Manual
 
-- [ ] 2.6 All 4 pages are readable at 1280 px and 375 px
-- [ ] 2.7 Tab shows a visible focus on every control
-- [ ] 2.8 A wrong file on `/import` still shows a readable error
-- [ ] 2.9 The password toggle stays in place while pressed
+- [x] 2.6 All 4 pages are readable at 1280 px and 375 px
+- [x] 2.7 Tab shows a visible focus on every control
+- [x] 2.8 A wrong file on `/import` still shows a readable error
+- [x] 2.9 The password toggle stays in place while pressed
 
 ### Phase 3: Honest confirm-email
 

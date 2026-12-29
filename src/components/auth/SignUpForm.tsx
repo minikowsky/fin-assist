@@ -53,7 +53,7 @@ export default function SignUpForm({ serverError }: Props) {
   const missingCharacters = MIN_PASSWORD_LENGTH - password.length;
   const passwordHint =
     !errors.password && password.length > 0 && missingCharacters > 0 ? (
-      <p className="mt-1 text-xs text-blue-100/50">
+      <p className="text-muted-foreground mt-1 text-xs">
         Wpisz jeszcze {missingCharacters} {charactersWord(missingCharacters)}
       </p>
     ) : undefined;
