@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Mail, Lock, LogIn } from "lucide-react";
 import { FormField } from "@/components/auth/FormField";
 import { PasswordToggle } from "@/components/auth/PasswordToggle";
 import { SubmitButton } from "@/components/auth/SubmitButton";
 import { ServerError } from "@/components/auth/ServerError";
+import { useAuthForm } from "@/components/hooks/useAuthForm";
 
 interface Props {
   serverError?: string | null;
@@ -35,11 +36,7 @@ export default function SignInForm({ serverError, next }: Props) {
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
   }
 
-  function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
-    if (!validate()) {
-      e.preventDefault();
-    }
-  }
+  const { pending, serverErrorRef, handleSubmit } = useAuthForm(validate);
 
   return (
     <form method="POST" action="/api/auth/signin" className="space-y-4" onSubmit={handleSubmit} noValidate>
@@ -55,6 +52,7 @@ export default function SignInForm({ serverError, next }: Props) {
           clearError("email");
         }}
         placeholder="jan@example.com"
+        autoComplete="username"
         error={errors.email}
         icon={<Mail className="size-4" />}
       />
@@ -69,6 +67,7 @@ export default function SignInForm({ serverError, next }: Props) {
           clearError("password");
         }}
         placeholder="Twoje hasło"
+        autoComplete="current-password"
         error={errors.password}
         icon={<Lock className="size-4" />}
         endContent={
@@ -81,9 +80,13 @@ export default function SignInForm({ serverError, next }: Props) {
         }
       />
 
-      <ServerError message={serverError} />
+      {serverError ? (
+        <div ref={serverErrorRef} role="alert" tabIndex={-1} className="outline-none">
+          <ServerError message={serverError} />
+        </div>
+      ) : null}
 
-      <SubmitButton pendingText="Logowanie…" icon={<LogIn className="size-4" />}>
+      <SubmitButton pending={pending} pendingText="Logowanie…" icon={<LogIn className="size-4" />}>
         Zaloguj się
       </SubmitButton>
     </form>

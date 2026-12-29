@@ -13,6 +13,7 @@ interface FormFieldProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  autoComplete?: string;
   error?: string;
   hint?: ReactNode;
   icon: ReactNode;
@@ -27,11 +28,16 @@ export function FormField({
   value,
   onChange,
   placeholder,
+  autoComplete,
   error,
   hint,
   icon,
   endContent,
 }: FormFieldProps) {
+  const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const hintDescription = hint ? hintId : undefined;
+
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-sm text-blue-100/80">
@@ -48,6 +54,9 @@ export function FormField({
             onChange(e.target.value);
           }}
           placeholder={placeholder}
+          autoComplete={autoComplete}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : hintDescription}
           className={cn(
             inputBase,
             error ? "border-red-400/60 focus:ring-red-400" : "border-white/20 focus:ring-purple-400",
@@ -55,14 +64,16 @@ export function FormField({
         />
         {endContent}
       </div>
-      {error ? (
-        <p className="mt-1 flex items-center gap-1 text-xs text-red-300">
-          <CircleAlert className="size-3" />
-          {error}
-        </p>
-      ) : (
-        hint
-      )}
+      {/* Always mounted, so a new error is announced even when focus is already on the field. */}
+      <div aria-live="polite">
+        {error ? (
+          <p id={errorId} className="mt-1 flex items-center gap-1 text-xs text-red-300">
+            <CircleAlert className="size-3" />
+            {error}
+          </p>
+        ) : null}
+      </div>
+      {!error && hint ? <div id={hintId}>{hint}</div> : null}
     </div>
   );
 }

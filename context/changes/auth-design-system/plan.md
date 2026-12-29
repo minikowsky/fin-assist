@@ -277,16 +277,16 @@ No data changes. Rollback is a revert of the change's commits.
 
 #### Automated
 
-- [ ] 1.1 Lint, type check, unit tests and build pass: `npm run lint && npx astro check && npm test && npm run build`
-- [ ] 1.2 Smoke test passes against a local Supabase: `npm run smoke`
-- [ ] 1.3 With a stalled server, two clicks send 1 POST and the button shows its loading text (one-off browser script, not committed)
+- [x] 1.1 Lint, type check, unit tests and build pass: `npm run lint && npx astro check && npm test && npm run build`
+- [x] 1.2 Smoke test passes against a local Supabase: `npm run smoke`
+- [x] 1.3 With a stalled server, two clicks send 1 POST and the button shows its loading text (one-off browser script, not committed)
 
 #### Manual
 
-- [ ] 1.4 An empty submit focuses the email field
-- [ ] 1.5 Back after a submit gives a working button
-- [ ] 1.6 A wrong password moves focus to the server error
-- [ ] 1.7 Stop during a slow submit gives a working button after about 10 s
+- [x] 1.4 An empty submit focuses the email field
+- [x] 1.5 Back after a submit gives a working button
+- [x] 1.6 A wrong password moves focus to the server error
+- [x] 1.7 Stop during a slow submit gives a working button after about 10 s
 
 ### Phase 2: Look
 

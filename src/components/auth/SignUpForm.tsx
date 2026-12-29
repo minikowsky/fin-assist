@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Mail, Lock, UserPlus } from "lucide-react";
 import { FormField } from "@/components/auth/FormField";
 import { PasswordToggle } from "@/components/auth/PasswordToggle";
 import { SubmitButton } from "@/components/auth/SubmitButton";
 import { ServerError } from "@/components/auth/ServerError";
+import { useAuthForm } from "@/components/hooks/useAuthForm";
 import { MIN_PASSWORD_LENGTH, charactersWord } from "@/lib/auth-errors";
 
 interface Props {
@@ -47,11 +48,7 @@ export default function SignUpForm({ serverError }: Props) {
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
   }
 
-  function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
-    if (!validate()) {
-      e.preventDefault();
-    }
-  }
+  const { pending, serverErrorRef, handleSubmit } = useAuthForm(validate);
 
   const missingCharacters = MIN_PASSWORD_LENGTH - password.length;
   const passwordHint =
@@ -73,6 +70,7 @@ export default function SignUpForm({ serverError }: Props) {
           clearError("email");
         }}
         placeholder="jan@example.com"
+        autoComplete="email"
         error={errors.email}
         icon={<Mail className="size-4" />}
       />
@@ -87,6 +85,7 @@ export default function SignUpForm({ serverError }: Props) {
           clearError("password");
         }}
         placeholder={`Co najmniej ${MIN_PASSWORD_LENGTH} ${charactersWord(MIN_PASSWORD_LENGTH)}`}
+        autoComplete="new-password"
         error={errors.password}
         hint={passwordHint}
         icon={<Lock className="size-4" />}
@@ -111,6 +110,7 @@ export default function SignUpForm({ serverError }: Props) {
           clearError("confirmPassword");
         }}
         placeholder="Wpisz hasło ponownie"
+        autoComplete="new-password"
         error={errors.confirmPassword}
         icon={<Lock className="size-4" />}
         endContent={
@@ -123,9 +123,13 @@ export default function SignUpForm({ serverError }: Props) {
         }
       />
 
-      <ServerError message={serverError} />
+      {serverError ? (
+        <div ref={serverErrorRef} role="alert" tabIndex={-1} className="outline-none">
+          <ServerError message={serverError} />
+        </div>
+      ) : null}
 
-      <SubmitButton pendingText="Zakładanie konta…" icon={<UserPlus className="size-4" />}>
+      <SubmitButton pending={pending} pendingText="Zakładanie konta…" icon={<UserPlus className="size-4" />}>
         Załóż konto
       </SubmitButton>
     </form>

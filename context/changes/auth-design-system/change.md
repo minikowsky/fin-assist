@@ -1,9 +1,9 @@
 ---
 change_id: auth-design-system
 title: Restyle the auth pages on shared design tokens (light theme)
-status: planned
+status: implementing
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-30
 archived_at: null
 ---
 
