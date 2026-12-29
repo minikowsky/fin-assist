@@ -309,21 +309,21 @@ No data changes. Rollback is a revert of the change's commits.
 
 #### Automated
 
-- [x] 3.1 Smoke test passes, including the new plain-visit check: `npm run smoke`
-- [x] 3.2 Lint, type check and build pass: `npm run lint && npx astro check && npm run build`
+- [x] 3.1 Smoke test passes, including the new plain-visit check: `npm run smoke` — b1f2f56
+- [x] 3.2 Lint, type check and build pass: `npm run lint && npx astro check && npm run build` — b1f2f56
 
 #### Manual
 
-- [x] 3.3 The 5 variants (error, resent, signed up, development, neutral) each show the right heading and text
+- [x] 3.3 The 5 variants (error, resent, signed up, development, neutral) each show the right heading and text — b1f2f56
 
 ### Phase 4: States and Guard
 
 #### Automated
 
-- [ ] 4.1 `node scripts/check-ui-literals.mjs` passes on every file the `lint-staged` entry lists, and `npx lint-staged` fails while an auth file with a literal colour is staged
-- [ ] 4.2 `/dev/kitchen-sink` returns 200 under `npm run dev` and 404 from the production preview
-- [ ] 4.3 Lint, type check and build pass: `npm run lint && npx astro check && npm run build`
+- [x] 4.1 `node scripts/check-ui-literals.mjs` passes on every file the `lint-staged` entry lists, and `npx lint-staged` fails while an auth file with a literal colour is staged
+- [x] 4.2 `/dev/kitchen-sink` returns 200 under `npm run dev` and 404 from the production preview
+- [x] 4.3 Lint, type check and build pass: `npm run lint && npx astro check && npm run build`
 
 #### Manual
 
-- [ ] 4.4 Hover, focus, disabled, error and loading are clearly different in screenshots at 1280 px and 375 px
+- [x] 4.4 Hover, focus, disabled, error and loading are clearly different in screenshots at 1280 px and 375 px

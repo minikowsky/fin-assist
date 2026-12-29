@@ -1,8 +1,17 @@
 ---
-// Development only: every dashboard state on one page, rendered with the real component.
+// Development only: every dashboard and auth state on one page, rendered with the real components.
+import AuthCard from "@/components/auth/AuthCard.astro";
+import ConfirmCard from "@/components/auth/ConfirmCard.astro";
+import ConfirmEmailCard from "@/components/auth/ConfirmEmailCard.astro";
+import SignInForm from "@/components/auth/SignInForm";
 import DashboardCard from "@/components/dashboard/DashboardCard.astro";
+import { SignInState, SignUpState } from "@/components/dev/AuthStates";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import Layout from "@/layouts/Layout.astro";
+import { authErrorMessage } from "@/lib/auth-errors";
+import { CONFIRM_EMAIL_HEADINGS, type ConfirmEmailVariant } from "@/lib/confirm-email";
 
 if (!import.meta.env.DEV) {
   return new Response(null, { status: 404 });
@@ -14,6 +23,16 @@ const notApplicable = [
   { state: "Error", reason: "sign-out always redirects, and the page runs no other action." },
   { state: "Empty", reason: "deferred to S-03, which adds the list of saved sets." },
   { state: "Loading", reason: "the page is fully rendered on the server." },
+];
+
+// From the headings record, so a new variant shows up here by itself.
+const confirmEmailVariants = Object.keys(CONFIRM_EMAIL_HEADINGS) as ConfirmEmailVariant[];
+
+const authNotApplicable = [
+  { state: "Empty", reason: "an empty form is the default, and submitting it gives the field error." },
+  { state: "Error on confirm", reason: "a failed confirmation redirects to confirm-email, which shows the error." },
+  { state: "Field error on confirm-email", reason: "the browser checks the field and shows its own message." },
+  { state: "Loading on confirm and confirm-email", reason: "both are plain forms without a script." },
 ];
 ---
 
@@ -59,6 +78,130 @@ const notApplicable = [
       <h2 class="text-lg font-medium">Not applicable</h2>
       <ul class="list-disc pl-5 text-sm">
         {notApplicable.map(({ state, reason }) => (
+          <li>
+            <strong>{state}:</strong> {reason}
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <h1 class="text-2xl font-semibold">Auth states</h1>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Auth default: sign-in, sign-up, confirm</h2>
+      <p class="text-muted-foreground text-sm">
+        Point at each control for hover, press Tab for focus-visible. The first sign-in form and the confirm forms are
+        live, the other states are static.
+      </p>
+      <div id="auth-default" class="grid items-start gap-4 sm:grid-cols-2">
+        <AuthCard title="Zaloguj się">
+          <SignInForm client:load />
+        </AuthCard>
+        <AuthCard title="Załóż konto">
+          <SignUpState idPrefix="signup-default" />
+        </AuthCard>
+        <ConfirmCard tokenHash="kitchen-sink" type="email" />
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Auth hint: password too short while typing</h2>
+      <div id="auth-hint" class="grid items-start gap-4 sm:grid-cols-2">
+        <AuthCard title="Załóż konto">
+          <SignUpState idPrefix="signup-hint" email="jan@example.com" password="abc" hint="Wpisz jeszcze 3 znaki" />
+        </AuthCard>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Auth field error</h2>
+      <div id="auth-field-error" class="grid items-start gap-4 sm:grid-cols-2">
+        <AuthCard title="Zaloguj się">
+          <SignInState
+            idPrefix="signin-field-error"
+            errors={{ email: "Podaj adres e-mail", password: "Podaj hasło" }}
+          />
+        </AuthCard>
+        <AuthCard title="Załóż konto">
+          <SignUpState
+            idPrefix="signup-field-error"
+            email="jan"
+            password="abc"
+            confirmPassword="abcd"
+            errors={{
+              email: "Wpisz poprawny adres e-mail",
+              password: "Hasło musi mieć co najmniej 6 znaków",
+              confirmPassword: "Hasła nie są takie same",
+            }}
+          />
+        </AuthCard>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Auth server error</h2>
+      <div id="auth-server-error" class="grid items-start gap-4 sm:grid-cols-2">
+        <AuthCard title="Zaloguj się">
+          <SignInState idPrefix="signin-server-error" serverError={authErrorMessage("invalid_credentials")} />
+        </AuthCard>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Auth loading</h2>
+      <div id="auth-loading" class="grid items-start gap-4 sm:grid-cols-2">
+        <AuthCard title="Zaloguj się">
+          <SignInState idPrefix="signin-loading" email="jan@example.com" password="abcdef" pending />
+        </AuthCard>
+        <AuthCard title="Załóż konto">
+          <SignUpState
+            idPrefix="signup-loading"
+            email="jan@example.com"
+            password="abcdef"
+            confirmPassword="abcdef"
+            pending
+          />
+        </AuthCard>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Auth disabled</h2>
+      <p class="text-muted-foreground text-sm">
+        The live forms disable only the submit button, while loading. Their fields stay enabled, because a disabled
+        field is left out of the POST.
+      </p>
+      <div id="auth-disabled" class="flex w-full max-w-sm flex-col gap-4">
+        <div class="space-y-2">
+          <Label htmlFor="auth-disabled-email">E-mail</Label>
+          <Input id="auth-disabled-email" type="email" placeholder="jan@example.com" disabled />
+        </div>
+        <Button type="button" className="w-full" disabled>
+          Zaloguj się
+        </Button>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Confirm-email variants</h2>
+      <div id="confirm-email-variants" class="grid items-start gap-4 sm:grid-cols-2">
+        {confirmEmailVariants.map((variant) => (
+          <div class="flex flex-col gap-2">
+            <h3 class="text-sm font-medium">{variant}</h3>
+            <ConfirmEmailCard
+              variant={variant}
+              errorMessage={variant === "error" ? authErrorMessage("link_invalid") : null}
+              inputId={`confirm-email-${variant}`}
+            />
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Auth not applicable</h2>
+      <ul class="list-disc pl-5 text-sm">
+        {authNotApplicable.map(({ state, reason }) => (
           <li>
             <strong>{state}:</strong> {reason}
           </li>
