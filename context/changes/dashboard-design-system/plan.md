@@ -349,11 +349,11 @@ No data changes. Rollback is a revert of the change's commits followed by `npm c
 
 #### Automated
 
-- [x] 5.1 The script exits 0 on the three cleaned paths and 1 on `src/pages/import.astro`
-- [x] 5.2 With `bg-purple-600` staged in `dashboard.astro`, `npx lint-staged` fails; the test edit is then reverted
-- [x] 5.3 `CLAUDE.md` and `AGENTS.md` are still identical, and their 10x-cli block is unchanged
-- [x] 5.4 Lint passes: `npm run lint`
+- [x] 5.1 The script exits 0 on the three cleaned paths and 1 on `src/pages/import.astro` — 567a0aa
+- [x] 5.2 With `bg-purple-600` staged in `dashboard.astro`, `npx lint-staged` fails; the test edit is then reverted — 567a0aa
+- [x] 5.3 `CLAUDE.md` and `AGENTS.md` are still identical, and their 10x-cli block is unchanged — 567a0aa
+- [x] 5.4 Lint passes: `npm run lint` — 567a0aa
 
 #### Manual
 
-- [x] 5.5 The UI rule is short and clear enough to follow without reading this plan
+- [x] 5.5 The UI rule is short and clear enough to follow without reading this plan — 567a0aa
