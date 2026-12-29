@@ -310,26 +310,26 @@ No data changes. Rollback is a revert of the change's commits followed by `npm c
 
 #### Automated
 
-- [x] 2.1 Colour values in `global.css` differ from `preset-b27GcrRo.css` only in the 5 chart colours per theme
-- [x] 2.2 Lint and production build pass: `npm run lint && npm run build`
+- [x] 2.1 Colour values in `global.css` differ from `preset-b27GcrRo.css` only in the 5 chart colours per theme — 25ade6d
+- [x] 2.2 Lint and production build pass: `npm run lint && npm run build` — 25ade6d
 
 #### Manual
 
-- [x] 2.3 `/import` and the auth pages look the same as after Phase 1
+- [x] 2.3 `/import` and the auth pages look the same as after Phase 1 — 25ade6d
 
 ### Phase 3: Dashboard
 
 #### Automated
 
-- [ ] 3.1 The literal-colour scan finds 0 matches in `dashboard.astro` and `DashboardCard.astro`, and neither uses `bg-cosmic`
-- [ ] 3.2 Lint, type check and production build pass: `npm run lint && npx astro check && npm run build`
-- [ ] 3.3 Smoke test passes against a local Supabase: `npm run smoke`
-- [ ] 3.4 A 60-character email causes no horizontal scroll at 375 px
+- [x] 3.1 The literal-colour scan finds 0 matches in `dashboard.astro` and `DashboardCard.astro`, and neither uses `bg-cosmic`
+- [x] 3.2 Lint, type check and production build pass: `npm run lint && npx astro check && npm run build`
+- [x] 3.3 Smoke test passes against a local Supabase: `npm run smoke`
+- [x] 3.4 A 60-character email causes no horizontal scroll at 375 px
 
 #### Manual
 
-- [ ] 3.5 The dashboard is light and readable at 1280 px and 375 px
-- [ ] 3.6 "Importuj CSV" opens `/import` and "Wyloguj" signs out
+- [x] 3.5 The dashboard is light and readable at 1280 px and 375 px
+- [x] 3.6 "Importuj CSV" opens `/import` and "Wyloguj" signs out
 
 ### Phase 4: States
 
