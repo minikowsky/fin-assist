@@ -309,12 +309,12 @@ No data changes. Rollback is a revert of the change's commits.
 
 #### Automated
 
-- [ ] 3.1 Smoke test passes, including the new plain-visit check: `npm run smoke`
-- [ ] 3.2 Lint, type check and build pass: `npm run lint && npx astro check && npm run build`
+- [x] 3.1 Smoke test passes, including the new plain-visit check: `npm run smoke`
+- [x] 3.2 Lint, type check and build pass: `npm run lint && npx astro check && npm run build`
 
 #### Manual
 
-- [ ] 3.3 The 5 variants (error, resent, signed up, development, neutral) each show the right heading and text
+- [x] 3.3 The 5 variants (error, resent, signed up, development, neutral) each show the right heading and text
 
 ### Phase 4: States and Guard
 

@@ -145,7 +145,7 @@ Users can then sign in immediately after sign-up without clicking a confirmation
 | `/auth/signin`        | Email/password sign-in form; `?next=<path>` is where sign-in returns to                                                                                     |
 | `/auth/signup`        | Email/password sign-up form                                                                                                                                 |
 | `/auth/confirm`       | Target of the confirmation email link; its "Potwierdź" button POSTs the token to `/api/auth/confirm`, which signs the user in and redirects to `/dashboard` |
-| `/auth/confirm-email` | Post-signup "check your inbox" page; shows confirmation errors and the resend form (POSTs to `/api/auth/resend`)                                            |
+| `/auth/confirm-email` | Resend form (POSTs to `/api/auth/resend`) under a message for the visit: after sign-up, after a resend, a confirmation error, or neutral on a plain visit   |
 | `/dashboard`          | Example protected page (redirects to `/auth/signin?next=…` if unauthenticated)                                                                              |
 
 Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication. An anonymous visit redirects to `/auth/signin?next=<path + query>`; after sign-in the user returns there if `safeNextPath()` in `src/lib/redirect.ts` accepts it as a same-site path, otherwise to `/dashboard`.

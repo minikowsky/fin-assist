@@ -6,12 +6,12 @@ import { CONFIRM_EMAIL_HEADINGS, type ConfirmEmailVariant } from "@/lib/confirm-
 
 const errorMessage = authErrorMessage(Astro.url.searchParams.get("error"));
 
-// The success copy fits only the visit right after sign-up. A sign-in before confirmation or a bad link lands here
-// with an error (nothing was just sent), and a resend with its own conditional note in place of that copy.
+// Only a sign-up or a resend sends a link, and each marks its redirect, so a visit without a marker claims nothing.
 function pickVariant(): ConfirmEmailVariant {
   if (errorMessage) return "error";
   if (Astro.url.searchParams.get("resent") === "1") return "resent";
-  // Local Supabase confirms sign-ups at once (enable_confirmations = false), so `npm run dev` shows the success variant.
+  if (Astro.url.searchParams.get("signed_up") !== "1") return "neutral";
+  // Local Supabase confirms sign-ups at once (enable_confirmations = false), so `npm run dev` shows its own text after one.
   return import.meta.env.DEV ? "auto-confirmed" : "signed-up";
 }
 

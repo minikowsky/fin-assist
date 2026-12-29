@@ -19,6 +19,7 @@ const { variant, errorMessage, inputId = "email" } = Astro.props;
 const descriptions: Partial<Record<ConfirmEmailVariant, string>> = {
   "signed-up": "Wysłaliśmy link potwierdzający na podany adres e-mail. Kliknij go, aby aktywować konto.",
   "auto-confirmed": "Konto zostało utworzone. Możesz się teraz zalogować.",
+  neutral: "Podaj adres e-mail. Wyślemy nowy link, jeśli konto czeka na potwierdzenie.",
 };
 ---
 

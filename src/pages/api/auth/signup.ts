@@ -25,5 +25,5 @@ export const POST: APIRoute = async (context) => {
 
   if (error) return fail(toAuthErrorCode(error));
 
-  return context.redirect("/auth/confirm-email");
+  return context.redirect("/auth/confirm-email?signed_up=1");
 };
