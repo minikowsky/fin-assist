@@ -12,7 +12,7 @@ Make sign-in, sign-up, confirm and confirm-email look like the light dashboard, 
 
 ## Desired End State
 
-All 4 pages render in the light theme from tokens, `Card`, `Input`, `Label` and `Button`. Errors are announced, a submit shows progress and is sent once, and `confirm-email` says a link was sent only when sign-up or resend led there. A commit that puts a literal colour back is blocked.
+All 4 pages render in the light theme from tokens, `Card`, `Input`, `Label` and `Button`. Errors are announced, a submit shows progress and a double click sends it once, and `confirm-email` says a link was sent only when sign-up or resend led there. A commit that puts a literal colour back is blocked.
 
 ### Key Discoveries:
 
@@ -36,7 +36,7 @@ Fix behaviour first without changing the look, then restyle components and pages
 
 ## Critical Implementation Details
 
-- **State sequencing**: do not disable the inputs while pending, because disabled inputs are left out of the POST. Reset pending on `pageshow` when `event.persisted` is true, or Back shows a stuck button.
+- **State sequencing**: do not disable the inputs while pending, because disabled inputs are left out of the POST. Reset pending on `pageshow` when `event.persisted` is true, or Back shows a stuck button. Also reset it about 10 s after the submit, because Stop fires no event; a second POST is possible after that.
 - **Debug & observability**: Phases 2-4 end with screenshots at 1280 px and 375 px.
 
 ## Phase 1: Form Behaviour
@@ -61,7 +61,7 @@ Charges 3 and 4, plus `autocomplete`. No visual change.
 
 **Intent**: Show progress, block a second submit, and tell the user what went wrong.
 
-**Contract**: `pending` is set in `onSubmit` once validation passes and reset on a persisted `pageshow`; shared logic goes in a hook. A failed submit focuses the first invalid field. `ServerError` is wrapped in `role="alert"` here, not inside the component.
+**Contract**: `pending` is set in `onSubmit` once validation passes and reset on a persisted `pageshow` or after about 10 s; shared logic goes in a hook. A failed submit focuses the first invalid field. `ServerError` is wrapped in `role="alert"` here, not inside the component. The wrapper has `tabIndex={-1}` and takes focus on load when there is a server error, because an alert already in the page is not reliably announced.
 
 #### 3. Field
 
@@ -69,7 +69,7 @@ Charges 3 and 4, plus `autocomplete`. No visual change.
 
 **Intent**: Link errors and hints to their input, and help password managers.
 
-**Contract**: `aria-invalid`, `aria-describedby` pointing at the error or the hint, and an `autoComplete` prop. Sign-in: `username`, `current-password`. Sign-up: `email`, `new-password` on both password fields.
+**Contract**: `aria-invalid`, `aria-describedby` pointing at the error or the hint, and an `autoComplete` prop. The error renders inside an always-mounted `aria-live="polite"` container, so it is announced even when focus is already on the field. Sign-in: `username`, `current-password`. Sign-up: `email`, `new-password` on both password fields.
 
 ### Success Criteria:
 
@@ -77,12 +77,14 @@ Charges 3 and 4, plus `autocomplete`. No visual change.
 
 - Lint, type check, unit tests and build pass: `npm run lint && npx astro check && npm test && npm run build`
 - Smoke test passes against a local Supabase: `npm run smoke`
-- With a stalled server, two clicks send 1 POST and the button shows its loading text
+- With a stalled server, two clicks send 1 POST and the button shows its loading text (one-off browser script, not committed)
 
 #### Manual Verification:
 
 - An empty submit focuses the email field
 - Back after a submit gives a working button
+- A wrong password moves focus to the server error
+- Stop during a slow submit gives a working button after about 10 s
 
 **Implementation Note**: After automated verification passes, pause for manual confirmation before the next phase.
 
@@ -102,7 +104,7 @@ Charges 1 and 2: tokens and shared components on all 4 pages.
 
 **Intent**: One card for all pages, and page content that the kitchen sink can also render.
 
-**Contract**: `AuthCard` is a `Card` with an `h1` in `CardTitle`. No `client:*` directive in the two confirm cards. The emoji are removed. The resent note uses `bg-muted`, a check icon and `role="status"`; the error keeps the page script-free.
+**Contract**: `AuthCard` is a `Card` with an `h1` in `CardTitle`. No `client:*` directive in the two confirm cards. The emoji are removed. `ConfirmEmailCard` takes `variant`, `errorMessage` and `inputId` (default `email`); the page works out the variant, and the card never reads the URL or `import.meta.env.DEV`. This phase keeps today's variants; Phase 3 changes them. The resent note uses `bg-muted`, `text-foreground` (muted text on it is 4.34), a check icon and `role="status"`. The error is `ServerError` inside `role="alert"`.
 
 #### 2. Pages
 
@@ -118,22 +120,32 @@ Charges 1 and 2: tokens and shared components on all 4 pages.
 
 **Intent**: Use the shared components instead of copies.
 
-**Contract**: `FormField` uses `Input` and `Label`; `PasswordToggle` uses `Button` `ghost` `icon-sm`; `SubmitButton` has no colour overrides and uses `Loader2`. `ServerError` is `text-destructive` without a tint, because the tint fails contrast (3.97). `bg-cosmic` stays in `global.css` for `/import`.
+**Contract**: `FormField` uses `Input` and `Label`; `PasswordToggle` uses `Button` `ghost` `icon-sm`, centred with `inset-y-0 my-auto` and not a transform, because `Button`'s press style overrides `-translate-y-1/2`; `SubmitButton` has no colour overrides and uses `Loader2`. `ServerError` is `text-destructive` without a tint, because the tint fails contrast (3.97). `bg-cosmic` stays in `global.css` for `/import`.
+
+#### 4. Guard pattern
+
+**File**: `scripts/check-ui-literals.mjs`
+
+**Intent**: Catch the literals the scan missed, so this phase's check can be trusted.
+
+**Contract**: The pattern also matches `placeholder-*` and side borders such as `border-t-white`.
 
 ### Success Criteria:
 
 #### Automated Verification:
 
-- The literal-colour scan finds 0 matches in the auth pages and components
+- The updated guard finds 0 matches: `node scripts/check-ui-literals.mjs src/pages/auth/*.astro src/components/auth/*`
+- The guard exits 1 on a scratch file with `placeholder-white/40` and `border-t-white`
 - Lint, type check and build pass: `npm run lint && npx astro check && npm run build`
 - Smoke test passes against a local Supabase: `npm run smoke`
-- No auth page scrolls horizontally at 375 px
+- No auth page scrolls horizontally at 375 px (one-off browser script, not committed)
 
 #### Manual Verification:
 
 - All 4 pages are readable at 1280 px and 375 px
 - Tab shows a visible focus on every control
 - A wrong file on `/import` still shows a readable error
+- The password toggle stays in place while pressed
 
 **Implementation Note**: After automated verification passes, pause for manual confirmation before the next phase.
 
@@ -162,6 +174,14 @@ Charge 5: say a link was sent only when one was requested.
 **Intent**: Show the text that fits the visit.
 
 **Contract**: Precedence: error, resent, signed up, neutral. The development text "Konto utworzone" also needs the marker. Error and neutral use the heading "Potwierdzenie adresu e-mail"; resent and signed up keep "Sprawdź skrzynkę". Neutral text: "Podaj adres e-mail. Wyślemy nowy link, jeśli konto czeka na potwierdzenie." Every variant keeps the resend form and the "zaloguj się" line.
+
+#### 3. Route description
+
+**File**: `README.md`
+
+**Intent**: The page is no longer only a post-signup page.
+
+**Contract**: The `/auth/confirm-email` row in "Auth routes" mentions the sign-up, resend, error and neutral variants.
 
 ### Success Criteria:
 
@@ -192,15 +212,15 @@ Show every auth state on the development page and block literal colours at commi
 
 **Intent**: Make the auth states reviewable side by side, using the real components.
 
-**Contract**: Shows default, field error, server error, loading, disabled and each confirm-email variant, plus the reasons for states that don't apply. Field error and loading live in the React file, because `.astro` files can't pass React icons as props.
+**Contract**: Shows default, field error, server error, loading, disabled and each confirm-email variant, plus the reasons for states that don't apply. Field error and loading live in the React file, because `.astro` files can't pass React icons as props. Every field on the page has a unique id (`inputId` for the cards).
 
 #### 2. Guard
 
-**File**: `scripts/check-ui-literals.mjs`, `package.json`
+**File**: `package.json`
 
-**Intent**: Catch the literals the scan missed, and cover the auth files.
+**Intent**: Run the guard on the auth files at commit time.
 
-**Contract**: The pattern also matches `placeholder-*` and side borders such as `border-t-white`. The `lint-staged` entry adds the auth pages, auth components and `src/components/dev`.
+**Contract**: The `lint-staged` entry adds the auth pages, auth components and `src/components/dev`.
 
 #### 3. UI rule
 
@@ -214,7 +234,7 @@ Show every auth state on the development page and block literal colours at commi
 
 #### Automated Verification:
 
-- The guard passes on every listed file and fails on `placeholder-white/40` and `border-t-white`
+- `node scripts/check-ui-literals.mjs` passes on every file the `lint-staged` entry lists, and `npx lint-staged` fails while an auth file with a literal colour is staged
 - `/dev/kitchen-sink` returns 200 under `npm run dev` and 404 from the production preview
 - Lint, type check and build pass: `npm run lint && npx astro check && npm run build`
 
@@ -259,27 +279,31 @@ No data changes. Rollback is a revert of the change's commits.
 
 - [ ] 1.1 Lint, type check, unit tests and build pass: `npm run lint && npx astro check && npm test && npm run build`
 - [ ] 1.2 Smoke test passes against a local Supabase: `npm run smoke`
-- [ ] 1.3 With a stalled server, two clicks send 1 POST and the button shows its loading text
+- [ ] 1.3 With a stalled server, two clicks send 1 POST and the button shows its loading text (one-off browser script, not committed)
 
 #### Manual
 
 - [ ] 1.4 An empty submit focuses the email field
 - [ ] 1.5 Back after a submit gives a working button
+- [ ] 1.6 A wrong password moves focus to the server error
+- [ ] 1.7 Stop during a slow submit gives a working button after about 10 s
 
 ### Phase 2: Look
 
 #### Automated
 
-- [ ] 2.1 The literal-colour scan finds 0 matches in the auth pages and components
-- [ ] 2.2 Lint, type check and build pass: `npm run lint && npx astro check && npm run build`
-- [ ] 2.3 Smoke test passes against a local Supabase: `npm run smoke`
-- [ ] 2.4 No auth page scrolls horizontally at 375 px
+- [ ] 2.1 The updated guard finds 0 matches: `node scripts/check-ui-literals.mjs src/pages/auth/*.astro src/components/auth/*`
+- [ ] 2.2 The guard exits 1 on a scratch file with `placeholder-white/40` and `border-t-white`
+- [ ] 2.3 Lint, type check and build pass: `npm run lint && npx astro check && npm run build`
+- [ ] 2.4 Smoke test passes against a local Supabase: `npm run smoke`
+- [ ] 2.5 No auth page scrolls horizontally at 375 px (one-off browser script, not committed)
 
 #### Manual
 
-- [ ] 2.5 All 4 pages are readable at 1280 px and 375 px
-- [ ] 2.6 Tab shows a visible focus on every control
-- [ ] 2.7 A wrong file on `/import` still shows a readable error
+- [ ] 2.6 All 4 pages are readable at 1280 px and 375 px
+- [ ] 2.7 Tab shows a visible focus on every control
+- [ ] 2.8 A wrong file on `/import` still shows a readable error
+- [ ] 2.9 The password toggle stays in place while pressed
 
 ### Phase 3: Honest confirm-email
 
@@ -296,7 +320,7 @@ No data changes. Rollback is a revert of the change's commits.
 
 #### Automated
 
-- [ ] 4.1 The guard passes on every listed file and fails on `placeholder-white/40` and `border-t-white`
+- [ ] 4.1 `node scripts/check-ui-literals.mjs` passes on every file the `lint-staged` entry lists, and `npx lint-staged` fails while an auth file with a literal colour is staged
 - [ ] 4.2 `/dev/kitchen-sink` returns 200 under `npm run dev` and 404 from the production preview
 - [ ] 4.3 Lint, type check and build pass: `npm run lint && npx astro check && npm run build`
 

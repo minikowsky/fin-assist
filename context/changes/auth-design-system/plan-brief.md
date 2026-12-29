@@ -13,7 +13,7 @@ The auth files use 66 literal colours and hand-built cards, inputs and buttons. 
 
 ## Desired End State
 
-All 4 pages match the dashboard. Errors are announced, a submit shows progress and is sent once, and confirm-email says a link was sent only after sign-up or resend.
+All 4 pages match the dashboard. Errors are announced, a submit shows progress and a double click sends it once, and confirm-email says a link was sent only after sign-up or resend.
 
 ## Key Decisions Made
 
@@ -39,12 +39,12 @@ Behaviour first, then components and pages together, so no phase leaves light co
 
 ## Phases at a Glance
 
-| Phase                   | What it delivers                             | Key risk                                 |
-| ----------------------- | -------------------------------------------- | ---------------------------------------- |
-| 1. Form behaviour       | Loading state, linked errors, `autocomplete` | Button stuck after Back                  |
-| 2. Look                 | Tokens and shared components on all pages    | `ServerError` also changes on `/import`  |
-| 3. Honest confirm-email | Text that fits the visit                     | Smoke test expects the exact redirect    |
-| 4. States and guard     | Kitchen-sink states, literal colours blocked | Pattern change must not flag clean views |
+| Phase                   | What it delivers                             | Key risk                                                                                   |
+| ----------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 1. Form behaviour       | Loading state, linked errors, `autocomplete` | Button stuck after Back                                                                    |
+| 2. Look                 | Tokens and shared components on all pages    | `ServerError` also changes on `/import`; the guard's new pattern must not flag clean views |
+| 3. Honest confirm-email | Text that fits the visit                     | Smoke test expects the exact redirect                                                      |
+| 4. States and guard     | Kitchen-sink states, literal colours blocked | Repeated field ids on one page                                                             |
 
 **Prerequisites:** Docker for the local Supabase used by the smoke test.
 **Estimated effort:** 4 phases, each with a pause for your manual check.
@@ -52,6 +52,7 @@ Behaviour first, then components and pages together, so no phase leaves light co
 ## Open Risks & Assumptions
 
 - Firefox, Safari and a real screen reader were not checked in the research.
+- Pending resets after about 10 s, so a second submit is possible on a very slow request.
 - Reopening the `signed_up=1` URL from history still says a link was sent.
 
 ## Success Criteria (Summary)
