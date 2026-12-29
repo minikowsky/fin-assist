@@ -294,28 +294,28 @@ No data changes. Rollback is a revert of the change's commits followed by `npm c
 
 #### Automated
 
-- [x] 1.1 Lint passes: `npm run lint`
-- [x] 1.2 Type check passes: `npx astro check`
-- [x] 1.3 Unit tests pass: `npm test`
-- [x] 1.4 Production build passes: `npm run build`
-- [x] 1.5 No `"use client"` and no import from `"cn"` remain in `src`
+- [x] 1.1 Lint passes: `npm run lint` — 5fbfd0d
+- [x] 1.2 Type check passes: `npx astro check` — 5fbfd0d
+- [x] 1.3 Unit tests pass: `npm test` — 5fbfd0d
+- [x] 1.4 Production build passes: `npm run build` — 5fbfd0d
+- [x] 1.5 No `"use client"` and no import from `"cn"` remain in `src` — 5fbfd0d
 
 #### Manual
 
-- [x] 1.6 `/import` is still dark; loading a file, picking a category, editing a record and the validation error all work
-- [x] 1.7 The details field in the edit dialog can be resized
-- [x] 1.8 Sign-in and sign-up pages are still readable and work
+- [x] 1.6 `/import` is still dark; loading a file, picking a category, editing a record and the validation error all work — 5fbfd0d
+- [x] 1.7 The details field in the edit dialog can be resized — 5fbfd0d
+- [x] 1.8 Sign-in and sign-up pages are still readable and work — 5fbfd0d
 
 ### Phase 2: Token Values
 
 #### Automated
 
-- [ ] 2.1 Colour values in `global.css` differ from `preset-b27GcrRo.css` only in the 5 chart colours per theme
-- [ ] 2.2 Lint and production build pass: `npm run lint && npm run build`
+- [x] 2.1 Colour values in `global.css` differ from `preset-b27GcrRo.css` only in the 5 chart colours per theme
+- [x] 2.2 Lint and production build pass: `npm run lint && npm run build`
 
 #### Manual
 
-- [ ] 2.3 `/import` and the auth pages look the same as after Phase 1
+- [x] 2.3 `/import` and the auth pages look the same as after Phase 1
 
 ### Phase 3: Dashboard
 
