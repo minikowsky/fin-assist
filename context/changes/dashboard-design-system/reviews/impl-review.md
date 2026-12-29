@@ -84,7 +84,7 @@ Re-run for this review and passing: lint, `astro check`, unit tests, build, smok
 - **Location**: node_modules/.vite/deps_ssr (local cache, not in the repo)
 - **Detail**: Criterion 4.1 returned 200 in Phase 4 but 500 in this review, as do `/auth/signin` and `/dashboard`. The server looks for `deps_ssr/class-variance-authority.js`, which is gone: the shared cache was rewritten at 21:14:09, while the Phase 5 gates (build, `astro check`, tests) ran next to the dev server. Which of them did it was not isolated. Production is not affected.
 - **Fix**: Restart `npm run dev`, then confirm `/dev/kitchen-sink` returns 200.
-- **Decision**: PENDING
+- **Decision**: FIXED — dev server restarted, `/dev/kitchen-sink` returns 200
 
 ### F5 — Two CLAUDE.md lines are incomplete
 
