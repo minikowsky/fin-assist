@@ -292,18 +292,18 @@ No data changes. Rollback is a revert of the change's commits.
 
 #### Automated
 
-- [x] 2.1 The updated guard finds 0 matches: `node scripts/check-ui-literals.mjs src/pages/auth/*.astro src/components/auth/*`
-- [x] 2.2 The guard exits 1 on a scratch file with `placeholder-white/40` and `border-t-white`
-- [x] 2.3 Lint, type check and build pass: `npm run lint && npx astro check && npm run build`
-- [x] 2.4 Smoke test passes against a local Supabase: `npm run smoke`
-- [x] 2.5 No auth page scrolls horizontally at 375 px (one-off browser script, not committed)
+- [x] 2.1 The updated guard finds 0 matches: `node scripts/check-ui-literals.mjs src/pages/auth/*.astro src/components/auth/*` — fca1fb3
+- [x] 2.2 The guard exits 1 on a scratch file with `placeholder-white/40` and `border-t-white` — fca1fb3
+- [x] 2.3 Lint, type check and build pass: `npm run lint && npx astro check && npm run build` — fca1fb3
+- [x] 2.4 Smoke test passes against a local Supabase: `npm run smoke` — fca1fb3
+- [x] 2.5 No auth page scrolls horizontally at 375 px (one-off browser script, not committed) — fca1fb3
 
 #### Manual
 
-- [x] 2.6 All 4 pages are readable at 1280 px and 375 px
-- [x] 2.7 Tab shows a visible focus on every control
-- [x] 2.8 A wrong file on `/import` still shows a readable error
-- [x] 2.9 The password toggle stays in place while pressed
+- [x] 2.6 All 4 pages are readable at 1280 px and 375 px — fca1fb3
+- [x] 2.7 Tab shows a visible focus on every control — fca1fb3
+- [x] 2.8 A wrong file on `/import` still shows a readable error — fca1fb3
+- [x] 2.9 The password toggle stays in place while pressed — fca1fb3
 
 ### Phase 3: Honest confirm-email
 
