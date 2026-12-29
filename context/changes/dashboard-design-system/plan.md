@@ -321,29 +321,29 @@ No data changes. Rollback is a revert of the change's commits followed by `npm c
 
 #### Automated
 
-- [x] 3.1 The literal-colour scan finds 0 matches in `dashboard.astro` and `DashboardCard.astro`, and neither uses `bg-cosmic`
-- [x] 3.2 Lint, type check and production build pass: `npm run lint && npx astro check && npm run build`
-- [x] 3.3 Smoke test passes against a local Supabase: `npm run smoke`
-- [x] 3.4 A 60-character email causes no horizontal scroll at 375 px
+- [x] 3.1 The literal-colour scan finds 0 matches in `dashboard.astro` and `DashboardCard.astro`, and neither uses `bg-cosmic` — b375f35
+- [x] 3.2 Lint, type check and production build pass: `npm run lint && npx astro check && npm run build` — b375f35
+- [x] 3.3 Smoke test passes against a local Supabase: `npm run smoke` — b375f35
+- [x] 3.4 A 60-character email causes no horizontal scroll at 375 px — b375f35
 
 #### Manual
 
-- [x] 3.5 The dashboard is light and readable at 1280 px and 375 px
-- [x] 3.6 "Importuj CSV" opens `/import` and "Wyloguj" signs out
+- [x] 3.5 The dashboard is light and readable at 1280 px and 375 px — b375f35
+- [x] 3.6 "Importuj CSV" opens `/import` and "Wyloguj" signs out — b375f35
 
 ### Phase 4: States
 
 #### Automated
 
-- [ ] 4.1 `/dev/kitchen-sink` returns 200 under `npm run dev`
-- [ ] 4.2 `/dev/kitchen-sink` returns 404 from the production preview: `npm run build && npm run preview`
-- [ ] 4.3 The literal-colour scan finds 0 matches in `kitchen-sink.astro`
-- [ ] 4.4 Lint and type check pass: `npm run lint && npx astro check`
+- [x] 4.1 `/dev/kitchen-sink` returns 200 under `npm run dev`
+- [x] 4.2 `/dev/kitchen-sink` returns 404 from the production preview: `npm run build && npm run preview`
+- [x] 4.3 The literal-colour scan finds 0 matches in `kitchen-sink.astro`
+- [x] 4.4 Lint and type check pass: `npm run lint && npx astro check`
 
 #### Manual
 
-- [ ] 4.5 Default, hover, focus-visible and disabled are clearly different in the 1280 px and 375 px screenshots
-- [ ] 4.6 Each N/A reason is still true
+- [x] 4.5 Default, hover, focus-visible and disabled are clearly different in the 1280 px and 375 px screenshots
+- [x] 4.6 Each N/A reason is still true
 
 ### Phase 5: Guard
 
