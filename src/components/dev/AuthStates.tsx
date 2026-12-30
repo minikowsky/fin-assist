@@ -1,9 +1,8 @@
-// Development only: the auth forms held in one state, for `/dev/kitchen-sink`.
-// The real forms own their state and use fixed field ids, so these are built from the same parts with a prefixed id.
+// Development only: the auth forms held in a state that props cannot set (hint, field error, loading), for
+// `/dev/kitchen-sink`. The real forms own that state, so these are built from the same parts.
 import { Lock, LogIn, Mail, UserPlus } from "lucide-react";
 import { FormField } from "@/components/auth/FormField";
 import { PasswordToggle } from "@/components/auth/PasswordToggle";
-import { ServerError } from "@/components/auth/ServerError";
 import { SubmitButton } from "@/components/auth/SubmitButton";
 import { MIN_PASSWORD_LENGTH, charactersWord } from "@/lib/auth-errors";
 
@@ -17,18 +16,10 @@ interface SignInStateProps {
   email?: string;
   password?: string;
   errors?: { email?: string; password?: string };
-  serverError?: string | null;
   pending?: boolean;
 }
 
-export function SignInState({
-  idPrefix,
-  email = "",
-  password = "",
-  errors = {},
-  serverError,
-  pending = false,
-}: SignInStateProps) {
+export function SignInState({ idPrefix, email = "", password = "", errors = {}, pending = false }: SignInStateProps) {
   return (
     <div className="space-y-4">
       <FormField
@@ -54,11 +45,6 @@ export function SignInState({
         icon={<Lock className="size-4" />}
         endContent={<PasswordToggle visible={false} onToggle={ignore} />}
       />
-      {serverError ? (
-        <div role="alert">
-          <ServerError message={serverError} />
-        </div>
-      ) : null}
       <SubmitButton pending={pending} pendingText="Logowanie…" icon={<LogIn className="size-4" />}>
         Zaloguj się
       </SubmitButton>

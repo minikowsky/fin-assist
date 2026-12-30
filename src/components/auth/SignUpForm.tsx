@@ -9,9 +9,11 @@ import { MIN_PASSWORD_LENGTH, charactersWord } from "@/lib/auth-errors";
 
 interface Props {
   serverError?: string | null;
+  // Only for pages that render the form more than once. Field names stay unprefixed.
+  idPrefix?: string;
 }
 
-export default function SignUpForm({ serverError }: Props) {
+export default function SignUpForm({ serverError, idPrefix = "" }: Props) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -61,7 +63,8 @@ export default function SignUpForm({ serverError }: Props) {
   return (
     <form method="POST" action="/api/auth/signup" className="space-y-4" onSubmit={handleSubmit} noValidate>
       <FormField
-        id="email"
+        id={`${idPrefix}email`}
+        name="email"
         type="email"
         label="E-mail"
         value={email}
@@ -76,7 +79,8 @@ export default function SignUpForm({ serverError }: Props) {
       />
 
       <FormField
-        id="password"
+        id={`${idPrefix}password`}
+        name="password"
         label="Hasło"
         type={showPassword ? "text" : "password"}
         value={password}
@@ -100,7 +104,7 @@ export default function SignUpForm({ serverError }: Props) {
       />
 
       <FormField
-        id="confirmPassword"
+        id={`${idPrefix}confirmPassword`}
         name="confirmPassword"
         label="Powtórz hasło"
         type={showConfirmPassword ? "text" : "password"}

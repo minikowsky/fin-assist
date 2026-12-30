@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,6 +36,14 @@ export function FormField({
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
   const hintDescription = hint ? hintId : undefined;
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Text entered before hydration is in the field but not in state, and the next render would wipe it.
+  useEffect(() => {
+    const typed = inputRef.current?.value;
+    if (typed && typed !== value) onChange(typed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the value found at hydration matters
+  }, []);
 
   return (
     <div>
@@ -47,6 +55,7 @@ export function FormField({
           {icon}
         </span>
         <Input
+          ref={inputRef}
           id={id}
           name={name ?? id}
           type={type}

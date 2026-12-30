@@ -20,6 +20,6 @@ const variant = pickVariant();
 
 <Layout title={CONFIRM_EMAIL_HEADINGS[variant]}>
   <main class="flex min-h-screen items-center justify-center p-4">
-    <ConfirmEmailCard variant={variant} errorMessage={errorMessage} />
+    <ConfirmEmailCard variant={variant} errorMessage={errorMessage} autoFocusMessage />
   </main>
 </Layout>

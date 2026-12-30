@@ -5,17 +5,21 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-// The /10x-ui hardcoded-value scan, plus the dark-look `bg-cosmic` utility.
+// The /10x-ui hardcoded-value scan, widened, plus the dark-look `bg-cosmic` utility.
 const PROPERTY =
-  "bg|text|placeholder|border(?:-(?:[trblxyse]|bs|be))?|ring|outline|from|via|to|fill|stroke|shadow|divide";
+  "bg|text|placeholder|border(?:-(?:[trblxyse]|bs|be))?|ring(?:-offset)?|outline|from|via|to|fill|stroke|shadow|divide|" +
+  "decoration|accent|caret";
 const COLOUR =
-  "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|" +
+  "slate|gray|zinc|neutral|stone|taupe|mauve|olive|mist|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|" +
   "fuchsia|pink|rose|white|black";
 const LITERAL = new RegExp(
   [
-    String.raw`#[0-9a-fA-F]{3,8}\b`,
+    // Not an HTML entity (`&#160;`) or an anchor (`href="#add"`).
+    String.raw`(?<!&|href=\{?["'\x60])#[0-9a-fA-F]{3,8}\b`,
     String.raw`rgba?\(|hsla?\(|oklch\(`,
-    String.raw`-\[[0-9.]+(?:px|rem)\]`,
+    String.raw`-\[-?[0-9.]+(?:[a-z]+|%)\]`,
+    String.raw`-\[(?:calc|min|max|clamp)\([^\s"']*`,
+    String.raw`\b(?:${PROPERTY})-\[[a-z]+\]`,
     String.raw`\b(?:${PROPERTY})-(?:${COLOUR})(?:-\d+)?\b`,
     String.raw`\bbg-cosmic\b`,
   ].join("|"),

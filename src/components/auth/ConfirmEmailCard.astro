@@ -12,9 +12,12 @@ interface Props {
   errorMessage?: string | null;
   // Only for pages that render the card more than once.
   inputId?: string;
+  // An alert already in the page at load is not reliably announced, so the live page moves focus to it, without a script.
+  autoFocusMessage?: boolean;
 }
 
-const { variant, errorMessage, inputId = "email" } = Astro.props;
+const { variant, errorMessage, inputId = "email", autoFocusMessage = false } = Astro.props;
+const messageFocus = autoFocusMessage ? { tabindex: -1, autofocus: true } : {};
 
 const descriptions: Partial<Record<ConfirmEmailVariant, string>> = {
   "signed-up": "Wysłaliśmy link potwierdzający na podany adres e-mail. Kliknij go, aby aktywować konto.",
@@ -26,12 +29,16 @@ const descriptions: Partial<Record<ConfirmEmailVariant, string>> = {
 <AuthCard title={CONFIRM_EMAIL_HEADINGS[variant]} description={descriptions[variant]}>
   <div class="space-y-4">
     {variant === "error" && (
-      <div role="alert">
+      <div role="alert" class="outline-none" {...messageFocus}>
         <ServerError message={errorMessage} />
       </div>
     )}
     {variant === "resent" && (
-      <p role="status" class="bg-muted text-foreground flex items-center gap-2 rounded-lg px-3 py-2">
+      <p
+        role="status"
+        class="bg-muted text-foreground flex items-center gap-2 rounded-lg px-3 py-2 outline-none"
+        {...messageFocus}
+      >
         <CircleCheck className="size-4 shrink-0" />
         Wysłaliśmy nowy link, jeśli konto czeka na potwierdzenie.
       </p>

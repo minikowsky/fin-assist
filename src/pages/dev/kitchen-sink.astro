@@ -4,6 +4,7 @@ import AuthCard from "@/components/auth/AuthCard.astro";
 import ConfirmCard from "@/components/auth/ConfirmCard.astro";
 import ConfirmEmailCard from "@/components/auth/ConfirmEmailCard.astro";
 import SignInForm from "@/components/auth/SignInForm";
+import SignUpForm from "@/components/auth/SignUpForm";
 import DashboardCard from "@/components/dashboard/DashboardCard.astro";
 import { SignInState, SignUpState } from "@/components/dev/AuthStates";
 import { Button } from "@/components/ui/button";
@@ -90,15 +91,15 @@ const authNotApplicable = [
     <section class="flex flex-col gap-4">
       <h2 class="text-lg font-medium">Auth default: sign-in, sign-up, confirm</h2>
       <p class="text-muted-foreground text-sm">
-        Point at each control for hover, press Tab for focus-visible. The first sign-in form and the confirm forms are
-        live, the other states are static.
+        Point at each control for hover, press Tab for focus-visible. These forms are live. The hint, field error and
+        loading states below are static copies.
       </p>
       <div id="auth-default" class="grid items-start gap-4 sm:grid-cols-2">
         <AuthCard title="Zaloguj się">
-          <SignInForm client:load />
+          <SignInForm client:load idPrefix="signin-default-" />
         </AuthCard>
         <AuthCard title="Załóż konto">
-          <SignUpState idPrefix="signup-default" />
+          <SignUpForm client:load idPrefix="signup-default-" />
         </AuthCard>
         <ConfirmCard tokenHash="kitchen-sink" type="email" />
       </div>
@@ -140,9 +141,15 @@ const authNotApplicable = [
 
     <section class="flex flex-col gap-4">
       <h2 class="text-lg font-medium">Auth server error</h2>
+      <p class="text-muted-foreground text-sm">
+        The real forms without their script, because on load each would move focus to its error.
+      </p>
       <div id="auth-server-error" class="grid items-start gap-4 sm:grid-cols-2">
         <AuthCard title="Zaloguj się">
-          <SignInState idPrefix="signin-server-error" serverError={authErrorMessage("invalid_credentials")} />
+          <SignInForm idPrefix="signin-server-error-" serverError={authErrorMessage("invalid_credentials")} />
+        </AuthCard>
+        <AuthCard title="Załóż konto">
+          <SignUpForm idPrefix="signup-server-error-" serverError={authErrorMessage("user_already_exists")} />
         </AuthCard>
       </div>
     </section>

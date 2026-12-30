@@ -10,9 +10,11 @@ interface Props {
   serverError?: string | null;
   // Page to return to after sign-in; the endpoint validates it.
   next?: string | null;
+  // Only for pages that render the form more than once. Field names stay unprefixed.
+  idPrefix?: string;
 }
 
-export default function SignInForm({ serverError, next }: Props) {
+export default function SignInForm({ serverError, next, idPrefix = "" }: Props) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -43,7 +45,8 @@ export default function SignInForm({ serverError, next }: Props) {
       {next ? <input type="hidden" name="next" value={next} /> : null}
 
       <FormField
-        id="email"
+        id={`${idPrefix}email`}
+        name="email"
         type="email"
         label="E-mail"
         value={email}
@@ -58,7 +61,8 @@ export default function SignInForm({ serverError, next }: Props) {
       />
 
       <FormField
-        id="password"
+        id={`${idPrefix}password`}
+        name="password"
         label="Hasło"
         type={showPassword ? "text" : "password"}
         value={password}
