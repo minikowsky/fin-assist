@@ -1,4 +1,5 @@
 import { useState, type ReactNode, type SubmitEvent } from "react";
+import { flushSync } from "react-dom";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -67,8 +68,12 @@ export function EditRecordDialog({ record, onSave, onCancel }: EditRecordDialogP
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = validateRecordEdit(input);
-    setErrors(result.errors);
+    // Render the errors first, so the field is already described by its error when it takes focus.
+    flushSync(() => {
+      setErrors(result.errors);
+    });
     if (result.edit) onSave(result.edit);
+    else event.currentTarget.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }
 
   return (

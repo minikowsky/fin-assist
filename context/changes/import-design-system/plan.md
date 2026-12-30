@@ -311,28 +311,28 @@ No data changes. Reverting the commits restores the old page.
 
 #### Automated
 
-- [x] 2.1 No literals: `node scripts/check-ui-literals.mjs src/pages/import.astro src/components/import/*`
-- [x] 2.2 `bg-cosmic` appears in `src` nowhere: `! grep -rn bg-cosmic src`
-- [x] 2.3 Lint, type check, unit tests and build pass
+- [x] 2.1 No literals: `node scripts/check-ui-literals.mjs src/pages/import.astro src/components/import/*` — 49053d9
+- [x] 2.2 `bg-cosmic` appears in `src` nowhere: `! grep -rn bg-cosmic src` — 49053d9
+- [x] 2.3 Lint, type check, unit tests and build pass — 49053d9
 
 #### Manual
 
-- [x] 2.4 `/import` matches the dashboard at 1280 px and 375 px, before and after loading a file
-- [x] 2.5 Income is green, expenses are normal text, and rejected rows are red
-- [x] 2.6 The category list and the edit dialog are light and readable
+- [x] 2.4 `/import` matches the dashboard at 1280 px and 375 px, before and after loading a file — 49053d9
+- [x] 2.5 Income is green, expenses are normal text, and rejected rows are red — 49053d9
+- [x] 2.6 The category list and the edit dialog are light and readable — 49053d9
 
 ### Phase 3: Loading and Focus
 
 #### Automated
 
-- [ ] 3.1 Lint, type check, unit tests and build pass
+- [x] 3.1 Lint, type check, unit tests and build pass
 
 #### Manual
 
-- [ ] 3.2 With a file of about 2,000 rows, the loading message appears before the page freezes
-- [ ] 3.3 A bad file shows its error, and the same file can be chosen again
-- [ ] 3.4 Using only the keyboard, focus is correct after a load, a reset, a file error and a failed save
-- [ ] 3.5 A load started just before switching tabs still finishes
+- [x] 3.2 With a file of about 2,000 rows, the loading message appears before the page freezes
+- [x] 3.3 A bad file shows its error, and the same file can be chosen again
+- [x] 3.4 Using only the keyboard, focus is correct after a load, a reset, a file error and a failed save
+- [x] 3.5 A load started just before switching tabs still finishes
 
 ### Phase 4: Phone Layout
 

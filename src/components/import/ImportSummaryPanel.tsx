@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { rowRejectMessage } from "@/lib/import/import-errors";
 import type { ImportSummary } from "@/types";
@@ -5,13 +6,20 @@ import type { ImportSummary } from "@/types";
 interface ImportSummaryPanelProps {
   summary: ImportSummary;
   uncategorizedCount: number;
+  ref?: Ref<HTMLDivElement>;
 }
 
-export function ImportSummaryPanel({ summary, uncategorizedCount }: ImportSummaryPanelProps) {
+export function ImportSummaryPanel({ summary, uncategorizedCount, ref }: ImportSummaryPanelProps) {
   const { records, skippedHolds, rejectedRows } = summary;
 
   return (
-    <Card role="region" aria-label="Podsumowanie importu">
+    <Card
+      ref={ref}
+      role="region"
+      aria-label="Podsumowanie importu"
+      tabIndex={-1}
+      className="focus-visible:ring-ring/30 outline-none focus-visible:ring-3"
+    >
       <CardContent className="space-y-3">
         <p className="flex flex-wrap gap-x-6 gap-y-1">
           <span>
