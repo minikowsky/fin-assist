@@ -299,27 +299,27 @@ No data changes. Reverting the commits restores the old page.
 
 #### Automated
 
-- [x] 1.1 Lint passes: `npm run lint`
-- [x] 1.2 Type check passes: `npx astro check`
+- [x] 1.1 Lint passes: `npm run lint` — 8a0acb4
+- [x] 1.2 Type check passes: `npx astro check` — 8a0acb4
 
 #### Manual
 
-- [x] 1.3 Fields on the sign-in, sign-up and confirm-email pages have a clear edge
-- [x] 1.4 Focused and invalid fields are still easy to tell from normal ones
+- [x] 1.3 Fields on the sign-in, sign-up and confirm-email pages have a clear edge — 8a0acb4
+- [x] 1.4 Focused and invalid fields are still easy to tell from normal ones — 8a0acb4
 
 ### Phase 2: Light Import Page
 
 #### Automated
 
-- [ ] 2.1 No literals: `node scripts/check-ui-literals.mjs src/pages/import.astro src/components/import/*`
-- [ ] 2.2 `bg-cosmic` appears in `src` nowhere: `! grep -rn bg-cosmic src`
-- [ ] 2.3 Lint, type check, unit tests and build pass
+- [x] 2.1 No literals: `node scripts/check-ui-literals.mjs src/pages/import.astro src/components/import/*`
+- [x] 2.2 `bg-cosmic` appears in `src` nowhere: `! grep -rn bg-cosmic src`
+- [x] 2.3 Lint, type check, unit tests and build pass
 
 #### Manual
 
-- [ ] 2.4 `/import` matches the dashboard at 1280 px and 375 px, before and after loading a file
-- [ ] 2.5 Income is green, expenses are normal text, and rejected rows are red
-- [ ] 2.6 The category list and the edit dialog are light and readable
+- [x] 2.4 `/import` matches the dashboard at 1280 px and 375 px, before and after loading a file
+- [x] 2.5 Income is green, expenses are normal text, and rejected rows are red
+- [x] 2.6 The category list and the edit dialog are light and readable
 
 ### Phase 3: Loading and Focus
 

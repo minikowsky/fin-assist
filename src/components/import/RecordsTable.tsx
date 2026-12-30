@@ -2,6 +2,7 @@ import { memo, useState, type MouseEvent } from "react";
 import { ChevronRight } from "lucide-react";
 import { CategorySelect } from "@/components/import/CategorySelect";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate, formatPln } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -43,7 +44,7 @@ const RecordRow = memo(function RecordRow({ record, onCategoryChange, onEdit }: 
         <TableCell className="font-medium">
           <button
             type="button"
-            className="flex w-full cursor-pointer items-center gap-2 text-left"
+            className="focus-visible:border-ring focus-visible:ring-ring/30 flex w-full cursor-pointer items-center gap-2 rounded-md border border-transparent text-left outline-none focus-visible:ring-3"
             aria-expanded={expanded}
             aria-controls={expanded ? detailsId : undefined}
             onClick={toggle}
@@ -54,13 +55,7 @@ const RecordRow = memo(function RecordRow({ record, onCategoryChange, onEdit }: 
             </span>
           </button>
         </TableCell>
-        <TableCell
-          className={cn(
-            "text-right tabular-nums",
-            amountGrosze < 0 && "text-red-300",
-            amountGrosze > 0 && "text-emerald-300",
-          )}
-        >
+        <TableCell className={cn("text-right tabular-nums", amountGrosze > 0 && "text-income")}>
           {formatPln(amountGrosze)}
         </TableCell>
         <TableCell>
@@ -90,9 +85,9 @@ const RecordRow = memo(function RecordRow({ record, onCategoryChange, onEdit }: 
       {expanded && (
         <TableRow id={detailsId} className="hover:bg-transparent">
           <TableCell colSpan={COLUMN_COUNT} className="px-2 pb-4 whitespace-normal">
-            <div className="rounded-lg border border-white/10 bg-white/5 p-3">
-              <p className="text-xs text-blue-100/50">Szczegóły transakcji</p>
-              <p className="mt-1 wrap-anywhere whitespace-pre-wrap text-blue-100/80">{details || "Brak szczegółów"}</p>
+            <div className="bg-muted text-foreground rounded-lg p-3">
+              <p className="text-xs">Szczegóły transakcji</p>
+              <p className="mt-1 wrap-anywhere whitespace-pre-wrap">{details || "Brak szczegółów"}</p>
             </div>
           </TableCell>
         </TableRow>
@@ -107,26 +102,28 @@ interface RecordsTableProps extends RowActions {
 
 export function RecordsTable({ records, onCategoryChange, onEdit }: RecordsTableProps) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-2">
-      {/* Fixed layout: opening long details must not shift the columns. */}
-      <Table className="min-w-3xl table-fixed">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-28">Data</TableHead>
-            <TableHead>Tytuł</TableHead>
-            <TableHead className="w-36 text-right">Kwota</TableHead>
-            <TableHead className="w-72">Kategoria</TableHead>
-            <TableHead className="w-24">
-              <span className="sr-only">Akcje</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {records.map((record) => (
-            <RecordRow key={record.id} record={record} onCategoryChange={onCategoryChange} onEdit={onEdit} />
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <Card>
+      <CardContent>
+        {/* Fixed layout: opening long details must not shift the columns. */}
+        <Table className="min-w-3xl table-fixed">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="w-28">Data</TableHead>
+              <TableHead>Tytuł</TableHead>
+              <TableHead className="w-36 text-right">Kwota</TableHead>
+              <TableHead className="w-72">Kategoria</TableHead>
+              <TableHead className="w-24">
+                <span className="sr-only">Akcje</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {records.map((record) => (
+              <RecordRow key={record.id} record={record} onCategoryChange={onCategoryChange} onEdit={onEdit} />
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   );
 }

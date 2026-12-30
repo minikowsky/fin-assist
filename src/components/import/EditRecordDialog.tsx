@@ -34,7 +34,7 @@ function EditField({ id, label, error, children }: EditFieldProps) {
       <Label htmlFor={id}>{label}</Label>
       {children}
       {error && (
-        <p id={`${id}-error`} className="flex items-center gap-1 text-xs text-red-300">
+        <p id={`${id}-error`} className="text-destructive flex items-center gap-1 text-xs">
           <CircleAlert className="size-3 shrink-0" />
           {error}
         </p>
@@ -80,7 +80,6 @@ export function EditRecordDialog({ record, onSave, onCancel }: EditRecordDialogP
     >
       <DialogContent
         showCloseButton={false}
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
         onCloseAutoFocus={(event) => {
           // Radix returns focus to a DialogTrigger, and this dialog has none.
           event.preventDefault();
@@ -98,7 +97,6 @@ export function EditRecordDialog({ record, onSave, onCancel }: EditRecordDialogP
             <Input
               {...errorProps("record-date", errors.date)}
               type="date"
-              className="dark:scheme-dark"
               value={input.date}
               onChange={(event) => {
                 change("date", "date", event.target.value);
