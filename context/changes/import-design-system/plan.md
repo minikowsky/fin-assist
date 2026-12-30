@@ -299,13 +299,13 @@ No data changes. Reverting the commits restores the old page.
 
 #### Automated
 
-- [ ] 1.1 Lint passes: `npm run lint`
-- [ ] 1.2 Type check passes: `npx astro check`
+- [x] 1.1 Lint passes: `npm run lint`
+- [x] 1.2 Type check passes: `npx astro check`
 
 #### Manual
 
-- [ ] 1.3 Fields on the sign-in, sign-up and confirm-email pages have a clear edge
-- [ ] 1.4 Focused and invalid fields are still easy to tell from normal ones
+- [x] 1.3 Fields on the sign-in, sign-up and confirm-email pages have a clear edge
+- [x] 1.4 Focused and invalid fields are still easy to tell from normal ones
 
 ### Phase 2: Light Import Page
 

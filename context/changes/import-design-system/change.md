@@ -1,9 +1,9 @@
 ---
 change_id: import-design-system
 title: Restyle the import page on shared design tokens (light theme)
-status: planned
+status: implementing
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 archived_at: null
 ---
 
