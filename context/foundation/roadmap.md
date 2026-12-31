@@ -3,7 +3,7 @@ project: fin-assist
 version: 1
 status: draft
 created: 2026-11-02
-updated: 2026-12-22
+updated: 2026-12-31
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -44,7 +44,7 @@ Categorizing expenses by hand costs the user and their family about an hour a mo
 | F-01 | #1    | user-data-isolation         | (foundation) migrations reach production safely; a two-user isolation check exists      | —             | Success Criteria §Guardrails, Access Control §Visibility | done |
 | S-01 | #2    | open-signup-and-return      | sign up in production, confirm email, log in back to the requested page, log out          | —             | FR-001, FR-002, FR-003, Access Control, NFR (Polish UI) | done |
 | S-02 | #3    | csv-import-review           | upload the bank CSV and review/edit every record, picking categories from a default list  | —             | US-01, FR-007, FR-008, FR-009           | done     |
-| S-03 | #4    | first-saved-expense-set     | name and save the reviewed set and see it in the dashboard list                           | F-01, S-02    | US-01, FR-010, FR-011                   | proposed |
+| S-03 | #4    | first-saved-expense-set     | name and save the reviewed set and see it in the dashboard list                           | F-01, S-02    | US-01, FR-010, FR-011                   | planning |
 | S-04 | #5    | categorization-rules        | write text → category rules that pre-fill matching records on the next import             | F-01, S-02    | US-01, FR-006                           | proposed |
 | S-05 | #6    | ai-category-predictions     | see AI-predicted categories on records no rule matched (`?` when not confident)           | S-04          | US-01, FR-008, NFR (prediction privacy) | proposed |
 | S-06 | #7    | manage-category-list        | add, rename and remove their own categories for future imports                            | F-01, S-02    | FR-005                                  | proposed |
@@ -129,7 +129,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** The first slice that writes financial data. It has to pass the F-01 isolation check, and the saved records must equal the reviewed ones exactly.
-- **Status:** proposed
+- **Status:** planning
 
 ### S-04: Categorization rules pre-fill matching records
 
