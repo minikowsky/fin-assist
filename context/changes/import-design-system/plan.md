@@ -352,12 +352,12 @@ No data changes. Reverting the commits restores the old page.
 
 #### Automated
 
-- [x] 5.1 No literals in the import files, `src/components/dev/*` and the kitchen sink
-- [x] 5.2 Lint, type check, unit tests and build pass
-- [ ] 5.3 `ci` and `smoke` are green on the pull request
+- [x] 5.1 No literals in the import files, `src/components/dev/*` and the kitchen sink — 0fee227
+- [x] 5.2 Lint, type check, unit tests and build pass — 0fee227
+- [x] 5.3 `ci` and `smoke` are green on the pull request — 0fee227
 
 #### Manual
 
-- [x] 5.4 The kitchen sink shows every import state at 1280 px and 375 px
-- [x] 5.5 Hover and focus-visible are clear on every import control
-- [x] 5.6 A trial commit with `text-red-300` in an import file is blocked
+- [x] 5.4 The kitchen sink shows every import state at 1280 px and 375 px — 0fee227
+- [x] 5.5 Hover and focus-visible are clear on every import control — 0fee227
+- [x] 5.6 A trial commit with `text-red-300` in an import file is blocked — 0fee227
