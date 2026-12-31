@@ -224,7 +224,7 @@ In `src`, `/import` is the only user of both:
   positive" amounts. The minus sign alone may not meet that, so open question 1 should keep some visible difference.
 - `context/changes/dashboard-design-system/follow-ups/review-fixes.md` (F3) assigns this change a fix: give `Input`,
   `Select` and `Textarea` a visible edge, aiming for 3:1. The auth audit measured the light `Input` fill at 1.12:1
-  against a card.
+  against a card. **Done in phase 1** (`8a0acb4`): the three controls use `border-input-edge`, about 3.2:1 on white.
 - `context/changes/auth-design-system/research.md:220` kept `bg-cosmic` only for `/import`.
 
 ## Related Research
@@ -241,7 +241,8 @@ In `src`, `/import` is the only user of both:
    instead of drawing a second list, which would add to the render time. Not tried yet. It could be a separate change.
 3. **Fix the field edges here (follow-up F3)?** Recommendation: yes, at the shared components or token, but it also
    changes the auth pages, so they need a new look in the kitchen sink.
-4. **Replace `window.confirm` (charge 5)?** Recommendation: defer.
+4. **Replace `window.confirm` (charge 5)?** Recommendation: defer. **Decided in the plan: deferred**,
+   for the reason under charge 5.
 
 Not checked: Firefox and Safari, a real screen reader, a real phone, and focus after a load with a real file picker.
 Screenshots were taken at 1280 and 375 px and are not stored in the repo.

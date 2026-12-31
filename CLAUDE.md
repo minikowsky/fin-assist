@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Astro components** for static content/layout; **React components** only when interactivity is needed.
 - **Tailwind class merging**: use the `cn()` helper from `@/lib/utils` (clsx + tailwind-merge) for conditional/merged class names. Do not concatenate class strings manually.
 - **shadcn/ui**: components live in `src/components/ui/`, "radix-rhea" style variant. Check there before creating a component; add missing ones with `npx shadcn@latest add [name]`. After any shadcn command, remove `"use client"`, import `cn` from `@/lib/utils` (not the `cn` package) and run `npm run lint:fix`; `apply` also rewrites `src/lib/utils.ts` and installs `cn`, so restore the file and uninstall the package.
-- **UI colours**: use the tokens in `src/styles/global.css` through their role classes (`bg-primary`, `text-muted-foreground`). No literal colours (`bg-purple-600`, `#fff`) or arbitrary values (`w-[37px]`) in views. `/import` and `Banner.astro` still have old literals: don't copy them.
+- **UI colours**: use the tokens in `src/styles/global.css` through their role classes (`bg-primary`, `text-muted-foreground`). No literal colours (`bg-purple-600`, `#fff`) or arbitrary values (`w-[37px]`) in views. Positive amounts use `--income` (`text-income`). `Banner.astro` still has old literals: don't copy them.
   - Show every state of a view on the development-only page `src/pages/dev/kitchen-sink.astro` (`/dev/kitchen-sink`).
   - When a view is moved to tokens, add its path to the `check-ui-literals.mjs` entry of `lint-staged` in `package.json`.
 - **API routes**: use uppercase `GET`, `POST` exports; validate input with zod.

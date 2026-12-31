@@ -44,6 +44,67 @@ function EditField({ id, label, error, children }: EditFieldProps) {
   );
 }
 
+interface EditRecordFieldsProps {
+  input: RecordEditInput;
+  errors: RecordEditErrors;
+  onChange: (field: keyof RecordEditInput, errorField: keyof RecordEditErrors, value: string) => void;
+  // Only for pages that render the fields more than once.
+  idPrefix?: string;
+}
+
+// Apart from the dialog, so the kitchen sink can show the field errors without opening it.
+export function EditRecordFields({ input, errors, onChange, idPrefix = "" }: EditRecordFieldsProps) {
+  const ids = {
+    date: `${idPrefix}record-date`,
+    title: `${idPrefix}record-title`,
+    amount: `${idPrefix}record-amount`,
+    details: `${idPrefix}record-details`,
+  };
+
+  return (
+    <>
+      <EditField id={ids.date} label="Data" error={errors.date}>
+        <Input
+          {...errorProps(ids.date, errors.date)}
+          type="date"
+          value={input.date}
+          onChange={(event) => {
+            onChange("date", "date", event.target.value);
+          }}
+        />
+      </EditField>
+      <EditField id={ids.title} label="Tytuł" error={errors.title}>
+        <Input
+          {...errorProps(ids.title, errors.title)}
+          value={input.title}
+          onChange={(event) => {
+            onChange("title", "title", event.target.value);
+          }}
+        />
+      </EditField>
+      <EditField id={ids.amount} label="Kwota (PLN)" error={errors.amount}>
+        <Input
+          {...errorProps(ids.amount, errors.amount)}
+          value={input.amountText}
+          onChange={(event) => {
+            onChange("amountText", "amount", event.target.value);
+          }}
+        />
+      </EditField>
+      <EditField id={ids.details} label="Szczegóły transakcji" error={errors.details}>
+        <Textarea
+          {...errorProps(ids.details, errors.details)}
+          className="max-h-72 min-h-40 resize-y"
+          value={input.details}
+          onChange={(event) => {
+            onChange("details", "details", event.target.value);
+          }}
+        />
+      </EditField>
+    </>
+  );
+}
+
 interface EditRecordDialogProps {
   record: ImportedRecord;
   onSave: (edit: RecordEdit) => void;
@@ -98,44 +159,7 @@ export function EditRecordDialog({ record, onSave, onCancel }: EditRecordDialogP
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <EditField id="record-date" label="Data" error={errors.date}>
-            <Input
-              {...errorProps("record-date", errors.date)}
-              type="date"
-              value={input.date}
-              onChange={(event) => {
-                change("date", "date", event.target.value);
-              }}
-            />
-          </EditField>
-          <EditField id="record-title" label="Tytuł" error={errors.title}>
-            <Input
-              {...errorProps("record-title", errors.title)}
-              value={input.title}
-              onChange={(event) => {
-                change("title", "title", event.target.value);
-              }}
-            />
-          </EditField>
-          <EditField id="record-amount" label="Kwota (PLN)" error={errors.amount}>
-            <Input
-              {...errorProps("record-amount", errors.amount)}
-              value={input.amountText}
-              onChange={(event) => {
-                change("amountText", "amount", event.target.value);
-              }}
-            />
-          </EditField>
-          <EditField id="record-details" label="Szczegóły transakcji" error={errors.details}>
-            <Textarea
-              {...errorProps("record-details", errors.details)}
-              className="max-h-72 min-h-40 resize-y"
-              value={input.details}
-              onChange={(event) => {
-                change("details", "details", event.target.value);
-              }}
-            />
-          </EditField>
+          <EditRecordFields input={input} errors={errors} onChange={change} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onCancel}>
               Anuluj
