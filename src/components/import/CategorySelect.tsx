@@ -26,7 +26,7 @@ export function CategorySelect({ title, value, onChange }: CategorySelectProps) 
 
   return (
     <Select value={value ?? ""} onValueChange={onChange} open={open} onOpenChange={setOpen}>
-      <SelectTrigger size="sm" className="data-placeholder:text-foreground w-68" aria-label={`Kategoria: ${title}`}>
+      <SelectTrigger size="sm" className="data-placeholder:text-foreground w-full" aria-label={`Kategoria: ${title}`}>
         <SelectValue placeholder="?">{value}</SelectValue>
       </SelectTrigger>
       {/* Radix renders the options of a closed select too; with up to 2000 rows that is tens of thousands of nodes. */}

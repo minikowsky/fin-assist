@@ -325,28 +325,28 @@ No data changes. Reverting the commits restores the old page.
 
 #### Automated
 
-- [x] 3.1 Lint, type check, unit tests and build pass
+- [x] 3.1 Lint, type check, unit tests and build pass — 77a8cb3
 
 #### Manual
 
-- [x] 3.2 With a file of about 2,000 rows, the loading message appears before the page freezes
-- [x] 3.3 A bad file shows its error, and the same file can be chosen again
-- [x] 3.4 Using only the keyboard, focus is correct after a load, a reset, a file error and a failed save
-- [x] 3.5 A load started just before switching tabs still finishes
+- [x] 3.2 With a file of about 2,000 rows, the loading message appears before the page freezes — 77a8cb3
+- [x] 3.3 A bad file shows its error, and the same file can be chosen again — 77a8cb3
+- [x] 3.4 Using only the keyboard, focus is correct after a load, a reset, a file error and a failed save — 77a8cb3
+- [x] 3.5 A load started just before switching tabs still finishes — 77a8cb3
 
 ### Phase 4: Phone Layout
 
 #### Automated
 
-- [ ] 4.1 No literals in the import files, using the Phase 2 command
-- [ ] 4.2 Lint, type check and build pass
+- [x] 4.1 No literals in the import files, using the Phase 2 command
+- [x] 4.2 Lint, type check and build pass
 
 #### Manual
 
-- [ ] 4.3 At 375 px, date, title, amount, category and edit are visible without sideways scrolling
-- [ ] 4.4 Long titles, open details and the category list work at 375 px
-- [ ] 4.5 The browser's accessibility tree still shows a table with rows, headers and cells at 375 px
-- [ ] 4.6 The desktop table is unchanged, and 2,000 rows do not load noticeably slower than after Phase 3
+- [x] 4.3 At 375 px, date, title, amount, category and edit are visible without sideways scrolling
+- [x] 4.4 Long titles, open details and the category list work at 375 px
+- [x] 4.5 The browser's accessibility tree still shows a table with rows, headers and cells at 375 px
+- [x] 4.6 The desktop table is unchanged, and 2,000 rows do not load noticeably slower than after Phase 3
 
 ### Phase 5: States and Guard
 
