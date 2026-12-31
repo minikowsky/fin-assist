@@ -7,7 +7,7 @@
 
 /*
  * Values: shadcn preset b27GcrRo (rhea, neutral, Inter). Raw copy:
- * context/changes/dashboard-design-system/preset-b27GcrRo.css
+ * context/archive/2026-12-28-dashboard-design-system/preset-b27GcrRo.css
  * Exception: --chart-1 to --chart-5 keep their earlier colours, because the preset's greys are hard to tell apart.
  * Additions, not in the preset: --income (positive amounts) and --input-edge (field borders, because --input and
  * --ring are both below 3:1 on white).
