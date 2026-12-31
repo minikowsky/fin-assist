@@ -7,7 +7,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Path alias**: `@/*` maps to `./src/*` (tsconfig paths).
 - **Astro components** for static content/layout; **React components** only when interactivity is needed.
 - **Tailwind class merging**: use the `cn()` helper from `@/lib/utils` (clsx + tailwind-merge) for conditional/merged class names. Do not concatenate class strings manually.
-- **shadcn/ui**: components live in `src/components/ui/`, "new-york" style variant. Install new ones with `npx shadcn@latest add [name]`.
+- **shadcn/ui**: components live in `src/components/ui/`, "radix-rhea" style variant. Check there before creating a component; add missing ones with `npx shadcn@latest add [name]`. After any shadcn command, remove `"use client"`, import `cn` from `@/lib/utils` (not the `cn` package) and run `npm run lint:fix`; `apply` also rewrites `src/lib/utils.ts` and installs `cn`, so restore the file and uninstall the package.
+- **UI colours**: use the tokens in `src/styles/global.css` through their role classes (`bg-primary`, `text-muted-foreground`). No literal colours (`bg-purple-600`, `#fff`) or arbitrary values (`w-[37px]`) in views. Positive amounts use `--income` (`text-income`). `Banner.astro` still has old literals: don't copy them.
+  - Show every state of a view on the development-only page `src/pages/dev/kitchen-sink.astro` (`/dev/kitchen-sink`).
+  - When a view is moved to tokens, add its path to the `check-ui-literals.mjs` entry of `lint-staged` in `package.json`.
 - **API routes**: use uppercase `GET`, `POST` exports; validate input with zod.
 - **Supabase migrations**: `supabase/migrations/` using naming format `YYYYMMDDHHmmss_short_description.sql` (description in lowercase `a-z0-9_`). They are applied to production automatically on push to `master`.
   - **Additive only**: each migration must stay backward-compatible with the running Worker; do destructive changes as expand/contract. `npm run db:check` (CI) blocks any `DROP` except `POLICY|TRIGGER|FUNCTION|INDEX|CONSTRAINT|DEFAULT|NOT NULL`, plus `CASCADE` (except a foreign key's `on delete|update cascade`), `TRUNCATE`, `RENAME`, `ALTER COLUMN … [SET DATA] TYPE` and `DELETE FROM`. It ignores comments, but not string literals or `$$…$$` bodies, so a function body that deletes rows is blocked too. `UPDATE` backfills are allowed; review them.
@@ -31,10 +34,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm test` — Vitest unit tests (`vitest run`), colocated as `src/**/*.test.ts`, for pure modules only (no `astro:` imports, no component tests). `BANK_CSV_PATH=<file> npm test` also runs the import against a real bank export kept outside the repo and prints only counts. CI runs it on every push and PR.
 - `npm run smoke` — dependency-free auth-flow smoke test (`scripts/smoke.mjs`) against a running server, `BASE_URL` env (default `http://localhost:4321`). Runs two users (A and B) in separate sessions, signed in at the same time, and checks neither sees the other's data; slices append data assertions to its "Cross-user isolation steps" block. By default it signs up two fresh users; existing-account runs (production) need all of `SMOKE_EMAIL`/`SMOKE_PASSWORD` and `SMOKE_EMAIL_B`/`SMOKE_PASSWORD_B`, and a partial set exits `1` before any request. Run after dependency upgrades; CI runs it against the production preview with a local Supabase.
 - `npm run db:check` — dependency-free destructive-migration guard (`scripts/check-migrations.mjs`) over `supabase/migrations/*.sql`; prints `file:line` per violation. CI runs it on every push and PR.
+- `node scripts/check-ui-literals.mjs <file>...` — dependency-free literal-colour guard for views already on tokens; prints `file:line` per match. Runs on commit through lint-staged, not in CI.
 - `npm run test:db` — pgTAP database tests (`supabase test db`, `supabase/tests/database/`) against the local Supabase: the RLS catalog guard and the two-user isolation fixture. CI runs it in the smoke job.
 - `npm run db:deploy` — applies pending migrations to the database at `SUPABASE_DB_URL` (`scripts/db-deploy.mjs`): fails if the variable is unset, runs the `db:check` guard, then `supabase db push --remote=<url> --yes`; never prints the URL. `-- --dry-run` lists pending migrations only. Workers Builds runs it before every deploy; by hand, only from an up-to-date `master`.
 
-Pre-commit hooks: husky + lint-staged runs `eslint --fix` on `*.{ts,tsx,astro}` and `prettier --write` on `*.{json,css,md}`.
+Pre-commit hooks: husky + lint-staged runs `eslint --fix` on `*.{ts,tsx,astro}` and `prettier --write` on `*.{json,css,md}`, and `check-ui-literals.mjs` on the views already moved to tokens.
 
 ## Architecture
 
@@ -78,54 +82,19 @@ Production deploys come from **Cloudflare Workers Builds** on every push to `mas
 
 <!-- BEGIN @przeprogramowani/10x-cli -->
 
-## 10xDevs AI Toolkit - Module 2, Lesson 4
+## 10xDevs AI Toolkit - Module 2, Lesson 5 (10xDevs 4.0 UI)
 
-Prepare for a harder implementation stream with the **research-backed planning chain**:
+**For UI work on a view that already renders, start with `/10x-ui <view>`.** It is the
+entry point: a short pre-audit, a suggested change-id and the `/10x-new` command for you to
+run, then the audit brief for `/10x-research`. The visual change goes through the same chain
+as any other change (`/10x-new` → `/10x-research` → `/10x-plan` → `/10x-implement` →
+`/10x-impl-review`); `/10x-ui <change-id>` resumes at the first step not yet done. It carries
+the rules:
+when to start and which view, the audit into charges, the design-system contract as
+this repo realises it, the component states, the screenshot gate, and the rule that
+keeps the next agent on the contract. Its `references/` hold the quality checklist.
 
-```
-internal research (/10x-research) + external research (exa.ai, Context7) -> /10x-plan -> /10x-implement -> success
-```
-
-The lesson focus is distinguishing internal from external research and using evidence to back planning decisions.
-
-### Task Router - Where to start
-
-| Skill                                                            | Use it when                                                                                                                                                                                                                                    |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Internal research (lesson focus)**                             |                                                                                                                                                                                                                                                |
-| `/10x-research <change-id>`                                      | You need evidence from the existing codebase — patterns, conventions, integration points, or existing implementations. Runs parallel sub-agents over the repo and writes structured findings to `research.md`.                                 |
-| **External research (lesson focus)**                             |                                                                                                                                                                                                                                                |
-| exa.ai                                                           | You need AI-native web search for library comparisons, best practices, or ecosystem context that the codebase cannot answer.                                                                                                                   |
-| Context7 (`resolve-library-id` → `get-library-docs`)             | You need live, current documentation for a specific library or framework. Resolves a library ID first, then fetches relevant doc pages.                                                                                                        |
-| **Framing spare wheel**                                          |                                                                                                                                                                                                                                                |
-| `/10x-frame <change-id>`                                         | The plan won't converge, the plan doesn't deliver expected results, or persistent drift keeps breaking the implementation. Use as an escape hatch on a separate problem (demonstrated on Space Explorers example), not as pre-research ritual. |
-| **Planning and execution**                                       |                                                                                                                                                                                                                                                |
-| `/10x-plan <change-id>` / `/10x-implement <change-id> phase <n>` | Use the same planning and execution chain from Lesson 2, now with upstream research evidence feeding the plan.                                                                                                                                 |
-
-### Research discipline
-
-- Internal research (`/10x-research`) answers "what does our codebase already do?" — patterns, schemas, conventions, integration points.
-- External research (exa.ai, Context7) answers "what should we do?" — library capabilities, API docs, ecosystem best practices.
-- Combine both as evidence-backed input to `/10x-plan`. A plan without research evidence on a non-trivial stream is a guess.
-- Agent-friendly docs (`llms.txt`, markdown-for-agents, `/md` endpoints) are a quality signal for library selection — libraries that publish agent-readable docs integrate faster.
-
-### `/10x-frame` as spare wheel
-
-Three triggers for reaching for `/10x-frame`:
-
-1. The plan won't converge — research keeps opening more questions instead of narrowing to a contract.
-2. The plan doesn't deliver — implementation repeatedly fails to meet success criteria.
-3. Persistent drift — the implementation keeps diverging from the plan in ways that suggest the problem was mis-framed.
-
-Demonstrated on a Space Explorers example, not the SRS path. It is an escape hatch, not a mandatory step.
-
-### Paths used by this lesson
-
-- `context/changes/<change-id>/research.md` - internal research output
-- `context/changes/<change-id>/frame.md` - framing output when needed
-- `context/changes/<change-id>/plan.md` - evidence-backed implementation contract
-- `context/foundation/lessons.md` - recurring rules and pitfalls
-
-Skills must not write to `context/archive/`. Archived changes are immutable; if a resolved target path starts with `context/archive/`, abort with: "This change is archived. Open a new change with `/10x-new` instead."
+Building a view for the first time is not a `/10x-ui` job — build it through the
+ordinary chain, then come back to it with `/10x-ui`.
 
 <!-- END @przeprogramowani/10x-cli -->

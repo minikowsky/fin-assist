@@ -91,7 +91,7 @@ function signInSteps(label, user, wrongPassword = {}) {
                 method: "POST",
                 form: { email: user.email, password: user.password },
               }),
-            { status: 302, location: "/auth/confirm-email" },
+            { status: 302, location: "/auth/confirm-email?signed_up=1" },
           ],
         ]),
     [
@@ -253,6 +253,12 @@ const steps = [
     "confirm-email page has the resend form",
     () => A.request("/auth/confirm-email"),
     { status: 200, bodyIncludes: ['action="/api/auth/resend"'] },
+  ],
+  // The first text is the production sign-up copy, the second the development one.
+  [
+    "confirm-email page claims no sign-up or sent link on a plain visit",
+    () => A.request("/auth/confirm-email"),
+    { status: 200, bodyExcludes: ["Wysłaliśmy link", "Konto utworzone"] },
   ],
   ...signInSteps("A", A, {
     next: requestedPage,

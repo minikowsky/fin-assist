@@ -1,4 +1,5 @@
 ---
+import AuthCard from "@/components/auth/AuthCard.astro";
 import Layout from "@/layouts/Layout.astro";
 import SignUpForm from "@/components/auth/SignUpForm";
 import { authErrorMessage } from "@/lib/auth-errors";
@@ -12,18 +13,15 @@ const errorMessage = authErrorMessage(Astro.url.searchParams.get("error"));
 ---
 
 <Layout title="Załóż konto">
-  <div class="bg-cosmic flex min-h-screen items-center justify-center p-4">
-    <div class="w-full max-w-sm rounded-2xl border border-white/10 bg-white/10 p-8 text-white backdrop-blur-xl">
-      <h1 class="mb-6 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-center text-2xl font-bold text-transparent">
-        Załóż konto
-      </h1>
+  <main class="flex min-h-screen items-center justify-center p-4">
+    <AuthCard title="Załóż konto">
       <SignUpForm serverError={errorMessage} client:load />
-      <p class="mt-4 text-center text-sm text-blue-100/60">
+      <p slot="footer" class="text-muted-foreground">
         Masz już konto?{" "}
-        <a href="/auth/signin" class="text-purple-300 hover:underline">
+        <a href="/auth/signin" class="text-primary underline underline-offset-4">
           Zaloguj się
         </a>
       </p>
-    </div>
-  </div>
+    </AuthCard>
+  </main>
 </Layout>

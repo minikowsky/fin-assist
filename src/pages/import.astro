@@ -1,18 +1,18 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import ImportReview from "@/components/import/ImportReview";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 ---
 
-<Layout title="Import CSV" dark>
-  <div class="bg-cosmic min-h-screen p-4 text-white sm:p-8">
+<Layout title="Import CSV">
+  <main class="p-4 sm:p-8">
     <div class="mx-auto max-w-6xl">
-      <a href="/dashboard" class="text-sm text-purple-300 hover:underline">
+      <a href="/dashboard" class:list={cn(buttonVariants({ variant: "link" }), "px-0")}>
         ← Wróć do panelu
       </a>
-      <h1 class="mt-4 mb-6 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-3xl font-bold text-transparent">
-        Import wyciągu z banku
-      </h1>
+      <h1 class="mt-4 mb-6 text-3xl font-bold">Import wyciągu z banku</h1>
       <ImportReview client:load />
     </div>
-  </div>
+  </main>
 </Layout>

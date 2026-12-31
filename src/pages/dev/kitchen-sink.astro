@@ -1,0 +1,307 @@
+---
+// Development only: every dashboard, auth and import state on one page, rendered with the real components.
+import AuthCard from "@/components/auth/AuthCard.astro";
+import ConfirmCard from "@/components/auth/ConfirmCard.astro";
+import ConfirmEmailCard from "@/components/auth/ConfirmEmailCard.astro";
+import SignInForm from "@/components/auth/SignInForm";
+import SignUpForm from "@/components/auth/SignUpForm";
+import DashboardCard from "@/components/dashboard/DashboardCard.astro";
+import { SignInState, SignUpState } from "@/components/dev/AuthStates";
+import { EditFieldsErrorState, PickerState, SummaryState, TableState } from "@/components/dev/ImportStates";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import Layout from "@/layouts/Layout.astro";
+import { authErrorMessage } from "@/lib/auth-errors";
+import { CONFIRM_EMAIL_HEADINGS, type ConfirmEmailVariant } from "@/lib/confirm-email";
+
+if (!import.meta.env.DEV) {
+  return new Response(null, { status: 404 });
+}
+
+const longEmail = `${"a".repeat(48)}@example.com`; // 60 characters
+
+const notApplicable = [
+  { state: "Error", reason: "sign-out always redirects, and the page runs no other action." },
+  { state: "Empty", reason: "deferred to S-03, which adds the list of saved sets." },
+  { state: "Loading", reason: "the page is fully rendered on the server." },
+];
+
+// From the headings record, so a new variant shows up here by itself.
+const confirmEmailVariants = Object.keys(CONFIRM_EMAIL_HEADINGS) as ConfirmEmailVariant[];
+
+const authNotApplicable = [
+  { state: "Empty", reason: "an empty form is the default, and submitting it gives the field error." },
+  { state: "Error on confirm", reason: "a failed confirmation redirects to confirm-email, which shows the error." },
+  { state: "Field error on confirm-email", reason: "the browser checks the field and shows its own message." },
+  { state: "Loading on confirm and confirm-email", reason: "both are plain forms without a script." },
+];
+
+const importNotApplicable = [
+  { state: "Empty", reason: "before a file is chosen, the default picker is the whole page." },
+  { state: "Disabled outside the picker", reason: "only the file input is ever disabled, while a file loads." },
+  { state: "Loading in the edit dialog", reason: "an edit is saved in the browser at once." },
+];
+---
+
+<Layout title="Kitchen sink">
+  <main lang="en" class="mx-auto flex max-w-3xl flex-col gap-10 p-4">
+    <h1 class="text-2xl font-semibold">Dashboard states</h1>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Default: normal email</h2>
+      <DashboardCard email="jan.kowalski@example.com" />
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Default: 60-character email</h2>
+      <DashboardCard email={longEmail} />
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Buttons: enabled</h2>
+      <p class="text-muted-foreground text-sm">Point at each one for hover, press Tab for focus-visible.</p>
+      <div id="buttons-enabled" class="flex flex-wrap gap-2">
+        <Button type="button">Default</Button>
+        <Button type="button" variant="outline">
+          Outline
+        </Button>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Buttons: disabled</h2>
+      <p class="text-muted-foreground text-sm">The live dashboard has no disabled control.</p>
+      <div id="buttons-disabled" class="flex flex-wrap gap-2">
+        <Button type="button" disabled>
+          Default
+        </Button>
+        <Button type="button" variant="outline" disabled>
+          Outline
+        </Button>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Not applicable</h2>
+      <ul class="list-disc pl-5 text-sm">
+        {notApplicable.map(({ state, reason }) => (
+          <li>
+            <strong>{state}:</strong> {reason}
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <h1 class="text-2xl font-semibold">Auth states</h1>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Auth default: sign-in, sign-up, confirm</h2>
+      <p class="text-muted-foreground text-sm">
+        Point at each control for hover, press Tab for focus-visible. These forms are live. The hint, field error and
+        loading states below are static copies.
+      </p>
+      <div id="auth-default" class="grid items-start gap-4 sm:grid-cols-2">
+        <AuthCard title="Zaloguj się">
+          <SignInForm client:load idPrefix="signin-default-" />
+        </AuthCard>
+        <AuthCard title="Załóż konto">
+          <SignUpForm client:load idPrefix="signup-default-" />
+        </AuthCard>
+        <ConfirmCard tokenHash="kitchen-sink" type="email" />
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Auth hint: password too short while typing</h2>
+      <div id="auth-hint" class="grid items-start gap-4 sm:grid-cols-2">
+        <AuthCard title="Załóż konto">
+          <SignUpState idPrefix="signup-hint" email="jan@example.com" password="abc" hint="Wpisz jeszcze 3 znaki" />
+        </AuthCard>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Auth field error</h2>
+      <div id="auth-field-error" class="grid items-start gap-4 sm:grid-cols-2">
+        <AuthCard title="Zaloguj się">
+          <SignInState
+            idPrefix="signin-field-error"
+            errors={{ email: "Podaj adres e-mail", password: "Podaj hasło" }}
+          />
+        </AuthCard>
+        <AuthCard title="Załóż konto">
+          <SignUpState
+            idPrefix="signup-field-error"
+            email="jan"
+            password="abc"
+            confirmPassword="abcd"
+            errors={{
+              email: "Wpisz poprawny adres e-mail",
+              password: "Hasło musi mieć co najmniej 6 znaków",
+              confirmPassword: "Hasła nie są takie same",
+            }}
+          />
+        </AuthCard>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Auth server error</h2>
+      <p class="text-muted-foreground text-sm">
+        The real forms without their script, because on load each would move focus to its error.
+      </p>
+      <div id="auth-server-error" class="grid items-start gap-4 sm:grid-cols-2">
+        <AuthCard title="Zaloguj się">
+          <SignInForm idPrefix="signin-server-error-" serverError={authErrorMessage("invalid_credentials")} />
+        </AuthCard>
+        <AuthCard title="Załóż konto">
+          <SignUpForm idPrefix="signup-server-error-" serverError={authErrorMessage("user_already_exists")} />
+        </AuthCard>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Auth loading</h2>
+      <div id="auth-loading" class="grid items-start gap-4 sm:grid-cols-2">
+        <AuthCard title="Zaloguj się">
+          <SignInState idPrefix="signin-loading" email="jan@example.com" password="abcdef" pending />
+        </AuthCard>
+        <AuthCard title="Załóż konto">
+          <SignUpState
+            idPrefix="signup-loading"
+            email="jan@example.com"
+            password="abcdef"
+            confirmPassword="abcdef"
+            pending
+          />
+        </AuthCard>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Auth disabled</h2>
+      <p class="text-muted-foreground text-sm">
+        The live forms disable only the submit button, while loading. Their fields stay enabled, because a disabled
+        field is left out of the POST.
+      </p>
+      <div id="auth-disabled" class="flex w-full max-w-sm flex-col gap-4">
+        <div class="space-y-2">
+          <Label htmlFor="auth-disabled-email">E-mail</Label>
+          <Input id="auth-disabled-email" type="email" placeholder="jan@example.com" disabled />
+        </div>
+        <Button type="button" className="w-full" disabled>
+          Zaloguj się
+        </Button>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Confirm-email variants</h2>
+      <div id="confirm-email-variants" class="grid items-start gap-4 sm:grid-cols-2">
+        {confirmEmailVariants.map((variant) => (
+          <div class="flex flex-col gap-2">
+            <h3 class="text-sm font-medium">{variant}</h3>
+            <ConfirmEmailCard
+              variant={variant}
+              errorMessage={variant === "error" ? authErrorMessage("link_invalid") : null}
+              inputId={`confirm-email-${variant}`}
+            />
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Auth not applicable</h2>
+      <ul class="list-disc pl-5 text-sm">
+        {authNotApplicable.map(({ state, reason }) => (
+          <li>
+            <strong>{state}:</strong> {reason}
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <h1 class="text-2xl font-semibold">Import states</h1>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Import picker: default, also the empty state</h2>
+      <p class="text-muted-foreground text-sm">
+        Point at each control for hover, press Tab for focus-visible. The button replaces the picker once a file is
+        loaded. Only the table below is live; the other import states are static.
+      </p>
+      <div id="import-picker-default" class="space-y-4">
+        <PickerState idPrefix="picker-default-" />
+        <PickerState idPrefix="picker-loaded-" hasRecords />
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Import picker: loading and disabled</h2>
+      <div id="import-picker-loading">
+        <PickerState idPrefix="picker-loading-" pending />
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Import picker: file error</h2>
+      <div id="import-picker-error">
+        <PickerState idPrefix="picker-error-" error="wrong_format" />
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Import summary: normal</h2>
+      <div id="import-summary-normal">
+        <SummaryState variant="normal" />
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Import summary: skipped holds and rejected rows</h2>
+      <div id="import-summary-mixed">
+        <SummaryState variant="mixed" />
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Import summary: no valid rows</h2>
+      <p class="text-muted-foreground text-sm">The picker shows the error, and the summary lists the reasons.</p>
+      <div id="import-summary-no-valid-rows" class="flex flex-col gap-6">
+        <PickerState idPrefix="picker-no-valid-rows-" error="no_valid_rows" />
+        <SummaryState variant="noValidRows" />
+      </div>
+    </section>
+
+    {/* Wider than the page column from `lg`, so the whole table fits without scrolling, as on the import page. */}
+    <section class="flex flex-col gap-4 lg:-mx-28">
+      <h2 class="text-lg font-medium">Import table: income, expense, zero, long title, uncategorised</h2>
+      <p class="text-muted-foreground text-sm">
+        Live: click a row for its details, set a category, or press "Edytuj" for the real dialog.
+      </p>
+      <div id="import-table">
+        <TableState client:load />
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Import edit fields: errors</h2>
+      <p class="text-muted-foreground text-sm">The fields of the edit dialog, shown without the dialog.</p>
+      <div id="import-edit-errors">
+        <EditFieldsErrorState idPrefix="edit-errors-" />
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-lg font-medium">Import not applicable</h2>
+      <ul class="list-disc pl-5 text-sm">
+        {importNotApplicable.map(({ state, reason }) => (
+          <li>
+            <strong>{state}:</strong> {reason}
+          </li>
+        ))}
+      </ul>
+    </section>
+  </main>
+</Layout>

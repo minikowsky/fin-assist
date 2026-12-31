@@ -17,6 +17,10 @@ export const POST: APIRoute = async (context) => {
   const parsed = SignUpSchema.safeParse({ email: form.get("email"), password: form.get("password") });
   if (!parsed.success) return fail("invalid_input");
 
+  // The form checks this too, but it can be sent before hydration or without JavaScript.
+  const confirmPassword = form.get("confirmPassword");
+  if (confirmPassword !== null && confirmPassword !== parsed.data.password) return fail("invalid_input");
+
   const supabase = createClient(context.request.headers, context.cookies);
   if (!supabase) return fail("not_configured");
 
@@ -25,5 +29,5 @@ export const POST: APIRoute = async (context) => {
 
   if (error) return fail(toAuthErrorCode(error));
 
-  return context.redirect("/auth/confirm-email");
+  return context.redirect("/auth/confirm-email?signed_up=1");
 };

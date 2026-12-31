@@ -1,4 +1,5 @@
 import { Eye, EyeOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface PasswordToggleProps {
   visible: boolean;
@@ -7,13 +8,16 @@ interface PasswordToggleProps {
 
 export function PasswordToggle({ visible, onToggle }: PasswordToggleProps) {
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="icon-sm"
       onClick={onToggle}
-      className="absolute top-1/2 right-3 -translate-y-1/2 text-white/40 transition-colors hover:text-white/70"
+      // Centred without a transform, because the button's press style sets its own.
+      className="text-muted-foreground absolute inset-y-0 right-0.5 my-auto"
       aria-label={visible ? "Ukryj hasło" : "Pokaż hasło"}
     >
-      {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-    </button>
+      {visible ? <EyeOff /> : <Eye />}
+    </Button>
   );
 }

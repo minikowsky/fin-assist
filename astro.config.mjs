@@ -12,6 +12,15 @@ export default defineConfig({
   integrations: [react(), sitemap()],
   vite: {
     plugins: [tailwindcss()],
+    environments: {
+      ssr: {
+        optimizeDeps: {
+          // The adapter doesn't pre-bundle these. Found late, they trigger a re-bundle during startup that
+          // crashes workerd on a cold cache ("The file does not exist at … deps_ssr/…").
+          include: ["astro/assets/services/noop", "astro/logger/console"],
+        },
+      },
+    },
   },
   // Passthrough avoids an IMAGES (Cloudflare Images) binding; no astro:assets transforms are used.
   adapter: cloudflare({ imageService: "passthrough" }),

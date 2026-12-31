@@ -1,0 +1,34 @@
+---
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+
+interface Props {
+  email?: string;
+}
+
+const { email } = Astro.props;
+---
+
+<Card className="w-full max-w-md">
+  <CardHeader>
+    <CardTitle>
+      <h1>Panel</h1>
+    </CardTitle>
+    <CardDescription>Ta strona jest dostępna tylko dla zalogowanych użytkowników.</CardDescription>
+  </CardHeader>
+  <CardContent>
+    <p>
+      Witaj, <span class="font-medium break-all">{email}</span>
+    </p>
+  </CardContent>
+  <CardFooter className="flex-wrap gap-2">
+    <a href="/import" class:list={buttonVariants()}>
+      Importuj CSV
+    </a>
+    <form method="POST" action="/api/auth/signout">
+      <Button type="submit" variant="outline">
+        Wyloguj
+      </Button>
+    </form>
+  </CardFooter>
+</Card>
