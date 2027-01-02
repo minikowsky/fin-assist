@@ -343,13 +343,13 @@ Workers Free allows 10 ms CPU per request. Parsing and validating 500 records to
 
 #### Automated
 
-- [x] 1.1 Migration guard passes: `npm run db:check`
-- [x] 1.2 All migrations apply from scratch: `npx supabase db reset` (this wipes local data)
-- [x] 1.3 Database tests pass: `npm run test:db`
+- [x] 1.1 Migration guard passes: `npm run db:check` — fba1509
+- [x] 1.2 All migrations apply from scratch: `npx supabase db reset` (this wipes local data) — fba1509
+- [x] 1.3 Database tests pass: `npm run test:db` — fba1509
 
 #### Manual
 
-- [x] 1.4 The migration has been read once against the CLAUDE.md rules for user-owned tables
+- [x] 1.4 The migration has been read once against the CLAUDE.md rules for user-owned tables — fba1509
 
 ### Phase 2: Save Endpoint
 
