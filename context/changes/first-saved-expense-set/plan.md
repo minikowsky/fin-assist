@@ -23,6 +23,8 @@ On `/import`, the user names the reviewed set and saves it once no record has `?
 - A plain `set_id` foreign key lets user B attach a record to A's set. The composite key prevents it (`research.md`, section 3).
 - The middleware and each endpoint create separate Supabase clients (`src/middleware.ts:7`). Near token expiry, both may refresh the same session.
 - A Postgres error can include the failing row, and Worker logs are enabled (`wrangler.jsonc:12`).
+- Review records still hold `amountGrosze`, whole grosze (`src/types.ts:12`), while the Phase 1 column and function use `amount` in PLN.
+- A PLN amount of at most 12 whole digits and 2 decimals survives text → JavaScript number → JSON unchanged (3 million random values and the maximum checked locally). Only arithmetic on such numbers can add an error.
 - `isCalendarDate` accepts year `0000`, which Postgres rejects (`src/lib/import/bank-records.ts:22`).
 
 ## Decisions
@@ -30,7 +32,7 @@ On `/import`, the user names the reviewed set and saves it once no record has `?
 - **Name:** trimmed, 1 to 100 characters, counted as Unicode code points everywhere, unique per user ignoring case. Capitals are stored as typed.
 - **Size:** the import cap drops from 2,000 to 500 data rows, and the server enforces 1 to 500 records.
 - **Type:** `type` is an enum, `INCOME`, `EXPENSE`, `INTERNAL_TRANSFER` or `CASH_WITHDRAWAL`, stored with each record. The server sets it from `DEFAULT_CATEGORIES`: `INCOME` for `Przychód` and `Zwrot`, `INTERNAL_TRANSFER` for `Przelew własny` (which also covers opening and closing a deposit: `OTWARCIE LOKATY`, `ZERWANIE LOKATY`, `WYGAŚNIĘCIE LOKATY`), `CASH_WITHDRAWAL` for `Wypłata gotówki`, `EXPENSE` otherwise.
-- **Amount:** stored as `amount numeric(14, 2)` in PLN with its sign. The app and the request to the endpoint keep whole grosze (`amountGrosze`). The service converts to PLN without floating-point arithmetic and sends it to `save_transaction_set` as `amount`.
+- **Amount:** one name, unit and range everywhere: `amount`, in PLN with its sign, `numeric(14, 2)` in the database and a plain number such as `-123.45` in the app and in JSON. Nothing converts between units. This replaces `amountGrosze` (Phase 2).
 - **Newest set:** the one with the latest transaction date. On a tie, the last saved comes first.
 - **Repeated save:** an unchanged retry of a set that was already stored counts as saved.
 - **`?` left:** the save button stays clickable, states how many remain and moves focus to the first one.
@@ -52,6 +54,7 @@ Two tables, written by one `security invoker` function called once over RPC. A v
 ## Critical Implementation Details
 
 - **Never log the full database error.** Log only its `code`; `message` and `details` can contain transaction data.
+- **No arithmetic on `amount` in the app.** Parsing, comparing, formatting and sending are exact; adding is not (`0.1 + 0.2`). Later totals (S-07) come from `sum(amount)` in the database.
 - **Retry id:** the browser creates a UUID for a specific name and set of records, and reuses it only while both are unchanged. Any edit creates a new id. Otherwise an edited retry could be reported as saved although the older version was stored.
 - **Order on success:** turn off the leave warning synchronously, then navigate. A React state update alone may come too late.
 
@@ -87,7 +90,7 @@ Create the tables, view and save function, and prove isolation and rollback.
 **Contract**:
 
 - The isolation files follow the template. The records file adds one case: B inserts a B-owned record into A's set and is rejected. B also gets no rows from the view.
-- The function file covers: exact content and order (double spaces, line breaks, zero, `-99999999999999`, two identical records); a bad second record leaves no set; empty list and 501 records rejected; duplicate name with other capitals rejected; two users may use the same name; `anon` can't execute it.
+- The function file covers: exact content and order (double spaces, line breaks, zero, `-999999999999.99`, two identical records); a bad second record leaves no set; empty list and 501 records rejected; duplicate name with other capitals rejected; two users may use the same name; `anon` can't execute it.
 
 ### Success Criteria:
 
@@ -105,7 +108,67 @@ Create the tables, view and save function, and prove isolation and rollback.
 
 ---
 
-## Phase 2: Save Endpoint
+## Phase 2: Amounts in PLN
+
+### Overview
+
+Replace `amountGrosze` with `amount` across the app, so a review record holds the same value as the database column. What the user sees doesn't change.
+
+### Changes Required:
+
+#### 1. Record types
+
+**File**: `src/types.ts`
+
+**Intent**: Give the amount the same name and unit as in `transaction_records`.
+
+**Contract**: `ImportedRecord.amount` and `RecordEdit.amount`, both `number`, replace `amountGrosze`. The comment states: signed PLN, at most 2 decimals and 12 whole digits, as `numeric(14, 2)`.
+
+#### 2. Parsing
+
+**Files**: `src/lib/import/bank-records.ts`, `src/lib/import/review-state.ts`
+
+**Intent**: Read bank rows and edited amounts straight into PLN.
+
+**Contract**: `toGrosze` becomes `toAmount(sign, whole, fraction)`. It builds one decimal string and converts it once, never dividing or adding, and still returns `0` rather than `-0`. `mapRow`, `parseAmountInput`, `validateRecordEdit` and the edit in the review reducer use `amount`. The accepted input patterns and error messages stay the same.
+
+#### 3. Formatting and views
+
+**Files**: `src/lib/format.ts`, `src/components/import/RecordsTable.tsx`, `src/components/import/EditRecordDialog.tsx`, `src/components/dev/ImportStates.tsx`
+
+**Intent**: Show the same text as before from the new value.
+
+**Contract**: `formatPln(amount)` no longer divides by 100. `groszeToInput` becomes `amountToInput`, built from `toFixed(2)` with a decimal comma (`-12,34`), and `parseAmountInput` still reads it back exactly. The sample records on the development page are rewritten in PLN (`-12345` becomes `-123.45`).
+
+#### 4. Tests and documentation
+
+**Files**: `src/lib/import/bank-records.test.ts`, `src/lib/import/review-state.test.ts`, `src/lib/format.test.ts` (new), `CLAUDE.md`
+
+**Intent**: Move the exactness tests to PLN and record the rule for later slices.
+
+**Contract**:
+
+- Every sample amount equals its text in the file, to 2 decimals. The edges `±999999999999.99`, `0.01`, `+0.10` and `-0.00` keep their tests.
+- The new file covers `formatPln`, and `amountToInput` read back by `parseAmountInput` for zero, `-0.05` and both extremes.
+- The "CSV import" section of CLAUDE.md gains one line: amounts are `amount` in PLN everywhere, and totals are computed in the database.
+
+### Success Criteria:
+
+#### Automated Verification:
+
+- Unit tests pass with amounts in PLN: `npm test`
+- No grosze left in the app code: `! grep -rni "grosz" src`
+- Lint, type checks and build pass: `npm run lint && npx astro check && npm run build`
+
+#### Manual Verification:
+
+- On `/import`, the sample file shows the same amounts as in the file, and an amount edited to `-12,34` shows correctly in the table and when the dialog is reopened
+
+**Implementation Note**: pause for manual confirmation before the next phase.
+
+---
+
+## Phase 3: Save Endpoint
 
 ### Overview
 
@@ -133,7 +196,7 @@ Add `POST /api/transaction-sets`, which validates a reviewed set, saves it and r
 
 **Intent**: Hold what the browser and server share, without pulling zod into the browser bundle.
 
-**Contract**: Name limit, a code-point length helper used by the form and the schema (matches Postgres `char_length`; no `maxLength` attribute or zod `.max()` on the name, because both count UTF-16 units), record limit, payload builder (keeps date, title, amountGrosze, details and category; drops `id` and `line`), and error codes with fixed Polish messages: `unauthenticated`, `invalid_input`, `too_large`, `name_taken`, `not_configured`, `unknown`. An unrecognised or non-JSON response maps to `unknown`.
+**Contract**: Name limit, a code-point length helper used by the form and the schema (matches Postgres `char_length`; no `maxLength` attribute or zod `.max()` on the name, because both count UTF-16 units), record limit, payload builder (keeps date, title, amount, details and category; drops `id` and `line`), and error codes with fixed Polish messages: `unauthenticated`, `invalid_input`, `too_large`, `name_taken`, `not_configured`, `unknown`. An unrecognised or non-JSON response maps to `unknown`.
 
 #### 4. Validation and service
 
@@ -145,8 +208,8 @@ Add `POST /api/transaction-sets`, which validates a reviewed set, saves it and r
 
 **Contract**:
 
-- Schema: UUID id; trimmed name; 1 to 500 records; real date; non-empty title; safe integer amount of at most 14 digits; category in `DEFAULT_CATEGORIES`; `maskNumbers(x) === x` for title and details; no NUL or unpaired surrogate in any text. Records are never trimmed and have no length limit beyond the body size.
-- The service replaces `amountGrosze` with `amount` (a decimal string such as `"-123.45"`), adds `type` and calls `save_transaction_set`. On `23505` it looks up the id among the user's own sets: found means already saved, otherwise `name_taken`.
+- Schema: UUID id; trimmed name; 1 to 500 records; real date; non-empty title; amount a number within ±999999999999.99 and with at most 2 decimals (`Number(amount.toFixed(2)) === amount`), because Postgres would silently round a third one; category in `DEFAULT_CATEGORIES`; `maskNumbers(x) === x` for title and details; no NUL or unpaired surrogate in any text. Records are never trimmed and have no length limit beyond the body size.
+- The service adds `type` to each record, passes `amount` on unchanged and calls `save_transaction_set`. On `23505` it looks up the id among the user's own sets: found means already saved, otherwise `name_taken`.
 
 #### 5. Endpoint
 
@@ -181,7 +244,7 @@ Add `POST /api/transaction-sets`, which validates a reviewed set, saves it and r
 
 ---
 
-## Phase 3: Dashboard List
+## Phase 4: Dashboard List
 
 ### Overview
 
@@ -230,7 +293,7 @@ Show the user's saved sets on the dashboard.
 
 ---
 
-## Phase 4: Saving from the Import Page
+## Phase 5: Saving from the Import Page
 
 ### Overview
 
@@ -297,7 +360,8 @@ Add the name form and complete the flow from bank file to dashboard.
 
 ### Unit Tests:
 
-- Schema: unchanged output for valid records, plus each rejection rule at its boundary (500 and 501 records, 100- and 101-character names, 100 emoji accepted, unmasked number, year `0000`, NUL)
+- Schema: unchanged output for valid records, plus each rejection rule at its boundary (500 and 501 records, 100- and 101-character names, 100 emoji accepted, amounts `±999999999999.99` accepted and `1000000000000` and `0.001` rejected, unmasked number, year `0000`, NUL)
+- Amounts in PLN: parsing, formatting and reading back an edited amount, at the edges of the format
 - Payload builder and error mapping, including a non-JSON response
 - Retry id: reused for an unchanged retry, new after a changed name and after a changed record
 - New import cap and date rule; a row with NUL is rejected with its own reason and the other rows are kept
@@ -351,45 +415,57 @@ Workers Free allows 10 ms CPU per request. Parsing and validating 500 records to
 
 - [x] 1.4 The migration has been read once against the CLAUDE.md rules for user-owned tables — fba1509
 
-### Phase 2: Save Endpoint
+### Phase 2: Amounts in PLN
 
 #### Automated
 
-- [ ] 2.1 Unit tests pass, including one that valid records leave the schema unchanged: `npm test`
-- [ ] 2.2 Lint and type checks pass: `npm run lint && npx astro check`
-- [ ] 2.3 Production build succeeds: `npm run build`
-- [ ] 2.4 Smoke test passes against the local preview: `npm run smoke`
+- [ ] 2.1 Unit tests pass with amounts in PLN: `npm test`
+- [ ] 2.2 No grosze left in the app code: `! grep -rni "grosz" src`
+- [ ] 2.3 Lint, type checks and build pass: `npm run lint && npx astro check && npm run build`
 
 #### Manual
 
-- [ ] 2.5 After a rejected save, the server log shows an error code and no transaction data
+- [ ] 2.4 On `/import`, the sample file shows the same amounts as in the file, and an amount edited to `-12,34` shows correctly in the table and when the dialog is reopened
 
-### Phase 3: Dashboard List
+### Phase 3: Save Endpoint
 
 #### Automated
 
-- [ ] 3.1 Lint, type checks and build pass: `npm run lint && npx astro check && npm run build`
-- [ ] 3.2 Colour guard passes for the dashboard and kitchen-sink files: `node scripts/check-ui-literals.mjs <files>`
-- [ ] 3.3 Smoke test passes with the new isolation steps: `npm run smoke`
+- [ ] 3.1 Unit tests pass, including one that valid records leave the schema unchanged: `npm test`
+- [ ] 3.2 Lint and type checks pass: `npm run lint && npx astro check`
+- [ ] 3.3 Production build succeeds: `npm run build`
+- [ ] 3.4 Smoke test passes against the local preview: `npm run smoke`
 
 #### Manual
 
-- [ ] 3.4 List, empty, error and 100-character-name states look right on `/dev/kitchen-sink`, on desktop and at phone width
-- [ ] 3.5 A set with older transactions, saved last, appears below a set with newer ones
+- [ ] 3.5 After a rejected save, the server log shows an error code and no transaction data
 
-### Phase 4: Saving from the Import Page
+### Phase 4: Dashboard List
 
 #### Automated
 
-- [ ] 4.1 Unit tests, lint, type checks and build pass: `npm test && npm run lint && npx astro check && npm run build`
-- [ ] 4.2 Colour guard passes for the import and kitchen-sink files: `node scripts/check-ui-literals.mjs <files>`
-- [ ] 4.3 Smoke test passes: `npm run smoke`
+- [ ] 4.1 Lint, type checks and build pass: `npm run lint && npx astro check && npm run build`
+- [ ] 4.2 Colour guard passes for the dashboard and kitchen-sink files: `node scripts/check-ui-literals.mjs <files>`
+- [ ] 4.3 Smoke test passes with the new isolation steps: `npm run smoke`
 
 #### Manual
 
-- [ ] 4.4 The sample month imports, saves and appears on the dashboard, with no leave warning on success
-- [ ] 4.5 In the local database, the saved sample has the reviewed record count and total amount, and an edited record matches the screen
-- [ ] 4.6 With `?` left, saving sends nothing and focus lands on the first such record
-- [ ] 4.7 After signing out in another tab, saving keeps the review, and signing in again lets the same review be saved
-- [ ] 4.8 With the network cut after sending, an unchanged retry reaches the dashboard and only one set exists
-- [ ] 4.9 After deployment, `wrangler tail` CPU is recorded for saves of 93 and about 500 records in `deployment-plan.md`, with no 1102 error
+- [ ] 4.4 List, empty, error and 100-character-name states look right on `/dev/kitchen-sink`, on desktop and at phone width
+- [ ] 4.5 A set with older transactions, saved last, appears below a set with newer ones
+
+### Phase 5: Saving from the Import Page
+
+#### Automated
+
+- [ ] 5.1 Unit tests, lint, type checks and build pass: `npm test && npm run lint && npx astro check && npm run build`
+- [ ] 5.2 Colour guard passes for the import and kitchen-sink files: `node scripts/check-ui-literals.mjs <files>`
+- [ ] 5.3 Smoke test passes: `npm run smoke`
+
+#### Manual
+
+- [ ] 5.4 The sample month imports, saves and appears on the dashboard, with no leave warning on success
+- [ ] 5.5 In the local database, the saved sample has the reviewed record count and total amount, and an edited record matches the screen
+- [ ] 5.6 With `?` left, saving sends nothing and focus lands on the first such record
+- [ ] 5.7 After signing out in another tab, saving keeps the review, and signing in again lets the same review be saved
+- [ ] 5.8 With the network cut after sending, an unchanged retry reaches the dashboard and only one set exists
+- [ ] 5.9 After deployment, `wrangler tail` CPU is recorded for saves of 93 and about 500 records in `deployment-plan.md`, with no 1102 error

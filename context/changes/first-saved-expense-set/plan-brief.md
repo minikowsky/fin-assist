@@ -24,6 +24,7 @@ An import of 1 to 500 records can be saved under a unique name once no record ha
 | Exactness            | Validate strictly, never change a record                     | Saved data must equal what was reviewed                           | Research |
 | Set name             | Trimmed, and unique ignoring case                            | Prevents sets that look alike in the list                         | Plan     |
 | Size limit           | Import cap lowered from 2,000 to 500 rows                    | Keeps saves closer to the 10 ms CPU limit on Workers Free         | Plan     |
+| Amount               | `amount` in PLN everywhere, as in the database               | One name and unit, so nothing is converted on save or read        | Plan     |
 | Transaction type     | `INCOME`, `EXPENSE`, `INTERNAL_TRANSFER`, `CASH_WITHDRAWAL`, set by the server          | Enum can grow; refunds are `INCOME`, own transfers and deposits `INTERNAL_TRANSFER`     | Plan     |
 | Newest set           | Latest transaction date; on a tie, the last saved            | The list reads as a timeline of months                            | Plan     |
 | Date range and count | Computed by a database view                                  | Later edits (S-08) can't leave a stale date                       | Plan     |
@@ -36,6 +37,7 @@ An import of 1 to 500 records can be saved under a unique name once no record ha
 **In scope:**
 
 - Tables, summary view, save function and database tests
+- Review amounts changed from grosze to PLN
 - `POST /api/transaction-sets` with validation and retry handling
 - Dashboard list with empty and error states
 - Name form on the import page
@@ -56,12 +58,13 @@ Import page → `POST /api/transaction-sets` → validation → one call to `sav
 | Phase                          | What it delivers                                          | Key risk                                         |
 | ------------------------------ | --------------------------------------------------------- | ------------------------------------------------ |
 | 1. Database                    | Tables, view, save function, isolation and rollback tests | A gap in isolation for the first financial data  |
-| 2. Save Endpoint               | 500-row cap, validation, endpoint, unit and smoke tests   | Rejecting a valid record, or logging its content |
-| 3. Dashboard List              | Saved sets with all states, A/B isolation smoke steps     | A load error that looks like an empty list       |
-| 4. Saving from the Import Page | Name form, error handling, redirect, production CPU check | Losing the review after a failed save            |
+| 2. Amounts in PLN              | `amount` replaces `amountGrosze` across the app           | An amount that changes on screen                 |
+| 3. Save Endpoint               | 500-row cap, validation, endpoint, unit and smoke tests   | Rejecting a valid record, or logging its content |
+| 4. Dashboard List              | Saved sets with all states, A/B isolation smoke steps     | A load error that looks like an empty list       |
+| 5. Saving from the Import Page | Name form, error handling, redirect, production CPU check | Losing the review after a failed save            |
 
 **Prerequisites:** S-02 and the data isolation work (F-01) are done. Docker with local Supabase is needed for tests, and a merge to `master` for the CPU check.
-**Estimated effort:** Medium: four phases, each ending with a manual check.
+**Estimated effort:** Medium: five phases, each ending with a manual check.
 
 ## Open Risks & Assumptions
 
