@@ -66,7 +66,7 @@ Import page → `POST /api/expense-sets` → validation → one call to `save_ex
 ## Open Risks & Assumptions
 
 - The endpoint's CPU use in production is unknown until measured. If saves fail with error 1102, the choice is Workers Paid or a lower cap.
-- If a response is lost and the user changes the name before retrying, a second set is stored.
+- If a response is lost and the user edits before retrying, an outdated or second set can stay stored until S-09. The messages ask for a retry without changes and point to the dashboard.
 - Until S-09 adds deletion, each production smoke run leaves a small set in the test accounts.
 
 ## Success Criteria (Summary)

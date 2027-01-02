@@ -1,9 +1,9 @@
 ---
 change_id: first-saved-expense-set
 title: Save a reviewed import as a named expense set
-status: planned
+status: plan_reviewed
 created: 2026-12-31
-updated: 2026-12-31
+updated: 2027-01-02
 archived_at: null
 ---
 

@@ -27,7 +27,7 @@ On `/import`, the user names the reviewed set and saves it once no record has `?
 
 ## Decisions
 
-- **Name:** trimmed, 1 to 100 characters, unique per user ignoring case. Capitals are stored as typed.
+- **Name:** trimmed, 1 to 100 characters, counted as Unicode code points everywhere, unique per user ignoring case. Capitals are stored as typed.
 - **Size:** the import cap drops from 2,000 to 500 data rows, and the server enforces 1 to 500 records.
 - **Special flag:** stored with each record and set by the server from `DEFAULT_CATEGORIES`.
 - **Newest set:** the one with the latest transaction date. On a tie, the last saved comes first.
@@ -114,11 +114,11 @@ Add `POST /api/expense-sets`, which validates a reviewed set, saves it and retur
 
 #### 1. Import limits
 
-**Files**: `src/lib/import/bank-file.ts`, `src/lib/import/bank-records.ts`, their tests, `src/components/import/CategorySelect.tsx`
+**Files**: `src/lib/import/bank-file.ts`, `src/lib/import/bank-records.ts`, `src/lib/import/import-errors.ts`, their tests, `src/components/import/CategorySelect.tsx`
 
-**Intent**: Lower `MAX_DATA_ROWS` to 500 so every accepted file can be saved. Make `isCalendarDate` reject year `0000`, so such a row is listed as rejected at import instead of blocking the save later.
+**Intent**: Lower `MAX_DATA_ROWS` to 500 so every accepted file can be saved. Make `isCalendarDate` reject year `0000`, so such a row is listed as rejected at import instead of blocking the save later. Do the same for a row that contains a NUL character.
 
-**Contract**: The user-facing message already uses the constant. Update the test that expects "2000" and the comments that mention the old cap.
+**Contract**: The user-facing message already uses the constant. Update the test that expects "2000" and the comments that mention the old cap. NUL gets its own row reject reason, `invalid_characters`, with a Polish message in `ROW_REJECT_MESSAGES`. `mapRow` checks for it after the hold check, so the row is skipped and listed with its line number while the other rows are imported.
 
 #### 2. Shared Supabase client
 
@@ -132,7 +132,7 @@ Add `POST /api/expense-sets`, which validates a reviewed set, saves it and retur
 
 **Intent**: Hold what the browser and server share, without pulling zod into the browser bundle.
 
-**Contract**: Name limit, record limit, payload builder (keeps date, title, amountGrosze, details and category; drops `id` and `line`), and error codes with fixed Polish messages: `unauthenticated`, `invalid_input`, `too_large`, `name_taken`, `not_configured`, `unknown`. An unrecognised or non-JSON response maps to `unknown`.
+**Contract**: Name limit, a code-point length helper used by the form and the schema (matches Postgres `char_length`; no `maxLength` attribute or zod `.max()` on the name, because both count UTF-16 units), record limit, payload builder (keeps date, title, amountGrosze, details and category; drops `id` and `line`), and error codes with fixed Polish messages: `unauthenticated`, `invalid_input`, `too_large`, `name_taken`, `not_configured`, `unknown`. An unrecognised or non-JSON response maps to `unknown`.
 
 #### 4. Validation and service
 
@@ -206,7 +206,7 @@ Show the user's saved sets on the dashboard.
 
 **Files**: `src/pages/dev/kitchen-sink.astro`, `scripts/smoke.mjs`
 
-**Intent**: Show every state on the development page, replacing its "deferred to S-03" note. Add A/B steps to the isolation block.
+**Intent**: Show every state on the development page, replacing its "deferred to S-03" note and the note that the dashboard has no error state (`notApplicable`). Add A/B steps to the isolation block.
 
 **Contract**: A's dashboard shows A's run-specific set and not B's; B's shows B's and not A's; A still sees its own afterwards. Update the comment that says S-03 will add these.
 
@@ -237,34 +237,37 @@ Add the name form and complete the flow from bank file to dashboard.
 
 #### 1. Save logic
 
-**File**: `src/components/hooks/useSaveExpenseSet.ts`, `src/components/hooks/useImportReview.ts`
+**Files**: `src/components/hooks/useSaveExpenseSet.ts`, `src/components/hooks/useImportReview.ts`, `src/lib/expense-set.ts` and its test
 
 **Intent**: Send the set, keep the review after any failure, and leave cleanly on success.
 
 **Contract**:
 
-- Holds the retry id described under Critical Implementation Details, blocks a second submit while pending and times out after 30 seconds.
+- Holds the retry id described under Critical Implementation Details. A pure function in `src/lib/expense-set.ts` decides whether to reuse it or create a new one; the hook only calls it.
+- Blocks a second submit while pending and times out after 30 seconds.
+- Remembers that an attempt ended without a definite answer (timeout, network failure or `unknown`), until a save succeeds or a new file is imported.
 - On success it turns off the leave warning and opens `/dashboard`. If Back restores the page from the browser cache, the saved review is cleared.
 
 #### 2. Save form
 
-**Files**: `src/components/import/SaveSetForm.tsx`, `src/components/import/ImportReview.tsx`, `src/components/import/CategorySelect.tsx`, `src/components/import/RecordsTable.tsx`
+**Files**: `src/components/import/SaveSetForm.tsx`, `src/components/import/ImportReview.tsx`, `src/components/import/CategorySelect.tsx`, `src/components/import/RecordsTable.tsx`, `src/components/import/FilePicker.tsx`
 
 **Intent**: Place the name field (placeholder "np. Maj 2026") and the "Zapisz zestaw" button between the summary and the table, near the `?` count.
 
 **Contract**:
 
-- A missing or too long name shows a field error and takes focus. `name_taken` appears on the same field.
+- A missing or too long name shows a field error and takes focus. `name_taken` appears on the same field. If an earlier attempt ended without a definite answer, it also says that the set may already be saved and links to `/dashboard` in a new tab.
 - With `?` left, nothing is sent: a message gives the count and focus moves to the first such record's category control, which needs a stable id.
-- While saving, the picker and table are inert, so the screen can't differ from what was sent.
-- `unauthenticated` shows a sign-in link that opens in a new tab. After a timeout or network failure, the message says that trying again is safe.
+- While saving, the picker and table are inert, so the records can't differ from what was sent. The name field stays editable: the set is saved under the name that was sent, and a later change applies only to the next attempt. `name_taken` states the name that was refused, because the field may already show another one.
+- `unauthenticated` shows a sign-in link that opens in a new tab. After an attempt without a definite answer, the message asks for a retry without changes.
 - Errors are announced to screen readers, as in `FilePicker`.
+- The `FilePicker` hint still says the file itself is never sent, and adds that saving stores the reviewed transactions with long numbers masked.
 
 #### 3. States and documentation
 
 **Files**: `src/components/dev/ImportStates.tsx`, `src/pages/dev/kitchen-sink.astro`, `CLAUDE.md`
 
-**Intent**: Show the form's default, name error, `?` left, saving, signed-out and failed states. Add a short "Expense sets" section to CLAUDE.md covering the RPC, the composite key, exactness and error logging.
+**Intent**: Show the form's default, name error, `?` left, saving, signed-out and failed states. Update the note that only the file input is ever disabled (`importNotApplicable`). Add a short "Expense sets" section to CLAUDE.md covering the RPC, the composite key, exactness and error logging.
 
 ### Success Criteria:
 
@@ -291,9 +294,10 @@ Add the name form and complete the flow from bank file to dashboard.
 
 ### Unit Tests:
 
-- Schema: unchanged output for valid records, plus each rejection rule at its boundary (500 and 501 records, 100- and 101-character names, unmasked number, year `0000`, NUL)
+- Schema: unchanged output for valid records, plus each rejection rule at its boundary (500 and 501 records, 100- and 101-character names, 100 emoji accepted, unmasked number, year `0000`, NUL)
 - Payload builder and error mapping, including a non-JSON response
-- New import cap and date rule
+- Retry id: reused for an unchanged retry, new after a changed name and after a changed record
+- New import cap and date rule; a row with NUL is rejected with its own reason and the other rows are kept
 
 ### Integration Tests:
 
@@ -320,7 +324,7 @@ Workers Free allows 10 ms CPU per request. Parsing and validating 500 records to
 ## Open Risks
 
 - Production CPU for the new endpoint is unknown until it is measured.
-- If a response is lost and the user then changes the name before retrying, a second set is stored. The message after such a failure therefore asks for a retry without changes.
+- If a response is lost and the user then edits before retrying, a changed name stores a second set, and a changed record with the same name gives `name_taken` while the older version stays stored. Neither can be deleted until S-09. The messages therefore ask for a retry without changes and point to the dashboard.
 
 ## References
 
