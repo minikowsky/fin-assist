@@ -3,7 +3,7 @@ project: fin-assist
 version: 1
 status: draft
 created: 2026-11-02
-updated: 2026-12-22
+updated: 2027-01-02
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -44,8 +44,8 @@ Categorizing expenses by hand costs the user and their family about an hour a mo
 | F-01 | #1    | user-data-isolation         | (foundation) migrations reach production safely; a two-user isolation check exists      | —             | Success Criteria §Guardrails, Access Control §Visibility | done |
 | S-01 | #2    | open-signup-and-return      | sign up in production, confirm email, log in back to the requested page, log out          | —             | FR-001, FR-002, FR-003, Access Control, NFR (Polish UI) | done |
 | S-02 | #3    | csv-import-review           | upload the bank CSV and review/edit every record, picking categories from a default list  | —             | US-01, FR-007, FR-008, FR-009           | done     |
-| S-03 | #4    | first-saved-expense-set     | name and save the reviewed set and see it in the dashboard list                           | F-01, S-02    | US-01, FR-010, FR-011                   | proposed |
-| S-04 | #5    | categorization-rules        | write text → category rules that pre-fill matching records on the next import             | F-01, S-02    | US-01, FR-006                           | proposed |
+| S-03 | #4    | first-saved-expense-set     | name and save the reviewed set and see it in the dashboard list                           | F-01, S-02    | US-01, FR-010, FR-011                   | planning |
+| S-04 | #5    | categorization-rules        | write text → category rules that pre-fill matching records on the next import             | F-01, S-02, S-03 | US-01, FR-006                           | planning |
 | S-05 | #6    | ai-category-predictions     | see AI-predicted categories on records no rule matched (`?` when not confident)           | S-04          | US-01, FR-008, NFR (prediction privacy) | proposed |
 | S-06 | #7    | manage-category-list        | add, rename and remove their own categories for future imports                            | F-01, S-02    | FR-005                                  | proposed |
 | S-07 | #8    | set-spending-stats          | see a per-category spending chart, category totals and total spending for a chosen set    | S-03          | FR-014                                  | proposed |
@@ -59,7 +59,7 @@ Navigation aid: groups items that share a Prerequisites chain. The canonical ord
 | Stream | Theme                   | Chain                                     | Note                                                                                   |
 | ------ | ----------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------- |
 | A      | Account access          | `S-01`                                    | Standalone; closes the production sign-up gap so family members can onboard.           |
-| B      | Import & categorization | `S-02` → `S-04` → `S-05`                  | The speed-critical path; S-04 also needs `F-01` (Stream C).                            |
+| B      | Import & categorization | `S-02` → `S-04` → `S-05`                  | The speed-critical path; S-04 also needs `F-01` and `S-03` (Stream C).                            |
 | C      | Saved sets & stats      | `F-01` → `S-03` → `S-07` → `S-08` → `S-09` | S-03 joins Stream B at `S-02`; S-07, S-08, S-09 can run in parallel after S-03.        |
 | D      | Category list           | `S-06`                                    | Needs `F-01` and `S-02`; then parallel with everything else.                           |
 
@@ -125,23 +125,23 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Change ID:** first-saved-expense-set
 - **PRD refs:** US-01, FR-010, FR-011
 - **Prerequisites:** F-01, S-02
-- **Parallel with:** S-04, S-06
+- **Parallel with:** S-06
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** The first slice that writes financial data. It has to pass the F-01 isolation check, and the saved records must equal the reviewed ones exactly.
-- **Status:** proposed
+- **Status:** planning
 
 ### S-04: Categorization rules pre-fill matching records
 
 - **Outcome:** user can define rules in Account (record text → category) and, on the next import, see matching records already categorized. A rule matches case-insensitively anywhere in the title or details, and conflicting matches leave the record `?`.
 - **Change ID:** categorization-rules
 - **PRD refs:** US-01, FR-006
-- **Prerequisites:** F-01, S-02
-- **Parallel with:** S-03, S-06
+- **Prerequisites:** F-01, S-02, S-03 (S-03 added 2027-01-02: both slices change the same files, and S-04 reuses S-03's shared Supabase client, JSON endpoint pattern and smoke-test helper)
+- **Parallel with:** S-06
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Sequenced before S-05 so that the "rules always beat predictions" order is set once. S-05 then plugs into it rather than the two slices racing to define it.
-- **Status:** proposed
+- **Status:** planning
 
 ### S-05: AI-predicted categories for unmatched records
 
@@ -149,7 +149,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Change ID:** ai-category-predictions
 - **PRD refs:** US-01, FR-008, NFR (prediction privacy)
 - **Prerequisites:** S-04
-- **Parallel with:** S-03, S-06, S-07, S-08, S-09
+- **Parallel with:** S-06, S-07, S-08, S-09
 - **Blockers:** A prediction-provider account and API key stored as a production secret; Workers Paid (the subrequest and CPU caps on Free).
 - **Unknowns:**
   - Which provider path: OpenRouter (infrastructure.md) or a direct AI SDK provider (tech-stack.md)? Neither is installed. Owner: user. Block: no.
@@ -213,7 +213,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 | S-01       | #2    | open-signup-and-return  | Open sign-up in production; return to requested page on login | yes                   | Run `/10x-plan open-signup-and-return`      |
 | S-02       | #3    | csv-import-review       | Import bank CSV and review/edit every record                  | yes                   | Have the bank CSV sample ready              |
 | S-03       | #4    | first-saved-expense-set | Save a named expense set and list it on the dashboard         | no                    | After F-01, S-02                            |
-| S-04       | #5    | categorization-rules    | User-defined categorization rules applied on import           | no                    | After F-01, S-02                            |
+| S-04       | #5    | categorization-rules    | User-defined categorization rules applied on import           | no                    | After S-03; review the plan before building |
 | S-05       | #6    | ai-category-predictions | AI-predicted categories for unmatched records                 | no                    | After S-04; needs provider key              |
 | S-06       | #7    | manage-category-list    | Manage own category list                                      | no                    | After F-01, S-02                            |
 | S-07       | #8    | set-spending-stats      | Per-category spending chart and totals for a set              | no                    | After S-03                                  |
