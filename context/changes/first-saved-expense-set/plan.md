@@ -1,4 +1,4 @@
-# Save a Reviewed Import as a Named Expense Set (S-03): Implementation Plan
+# Save a Reviewed Import as a Named Transaction Set (S-03): Implementation Plan
 
 ## Overview
 
@@ -29,7 +29,8 @@ On `/import`, the user names the reviewed set and saves it once no record has `?
 
 - **Name:** trimmed, 1 to 100 characters, counted as Unicode code points everywhere, unique per user ignoring case. Capitals are stored as typed.
 - **Size:** the import cap drops from 2,000 to 500 data rows, and the server enforces 1 to 500 records.
-- **Special flag:** stored with each record and set by the server from `DEFAULT_CATEGORIES`.
+- **Type:** `type` is an enum, `INCOME`, `EXPENSE`, `INTERNAL_TRANSFER` or `CASH_WITHDRAWAL`, stored with each record. The server sets it from `DEFAULT_CATEGORIES`: `INCOME` for `Przychód` and `Zwrot`, `INTERNAL_TRANSFER` for `Przelew własny` (which also covers opening and closing a deposit: `OTWARCIE LOKATY`, `ZERWANIE LOKATY`, `WYGAŚNIĘCIE LOKATY`), `CASH_WITHDRAWAL` for `Wypłata gotówki`, `EXPENSE` otherwise.
+- **Amount:** stored as `amount numeric(14, 2)` in PLN with its sign. The app and the request to the endpoint keep whole grosze (`amountGrosze`). The service converts to PLN without floating-point arithmetic and sends it to `save_transaction_set` as `amount`.
 - **Newest set:** the one with the latest transaction date. On a tie, the last saved comes first.
 - **Repeated save:** an unchanged retry of a set that was already stored counts as saved.
 - **`?` left:** the save button stays clickable, states how many remain and moves focus to the first one.
@@ -64,22 +65,22 @@ Create the tables, view and save function, and prove isolation and rollback.
 
 #### 1. Migration
 
-**File**: `supabase/migrations/<YYYYMMDDHHmmss>_expense_sets.sql`
+**File**: `supabase/migrations/<YYYYMMDDHHmmss>_transaction_sets.sql`
 
 **Intent**: Add storage for sets and their records, following the CLAUDE.md rules for user-owned tables.
 
 **Contract**:
 
-- `expense_sets`: `id uuid` primary key, `user_id` (default `auth.uid()`, references `auth.users` with `on delete cascade`), `name`, `created_at`. Checks: trimmed and 1 to 100 characters. Unique `(id, user_id)`; unique index on `(user_id, lower(name))`.
-- `expense_records`: `id uuid` primary key, `set_id`, `user_id` (default `auth.uid()`), `position integer`, `date date`, `title text`, `amount_grosze bigint`, `details text`, `category text`, `special boolean`, all `not null`. Checks: non-empty title and category. Unique `(set_id, position)`; index on `user_id`. Foreign key `(set_id, user_id)` to `expense_sets (id, user_id)` with `on delete cascade`.
+- `transaction_sets`: `id uuid` primary key, `user_id` (default `auth.uid()`, references `auth.users` with `on delete cascade`), `name`, `created_at`. Checks: trimmed and 1 to 100 characters. Unique `(id, user_id)`; unique index on `(user_id, lower(name))`.
+- `transaction_records`: `id uuid` primary key, `set_id`, `user_id` (default `auth.uid()`), `position integer`, `date date`, `title text`, `amount numeric(14, 2)`, `details text`, `category text`, `type transaction_type` (enum `INCOME`, `EXPENSE`, `INTERNAL_TRANSFER`, `CASH_WITHDRAWAL`), all `not null`. Checks: non-empty title and category. Unique `(set_id, position)`; index on `(user_id, type)`. Foreign key `(set_id, user_id)` to `transaction_sets (id, user_id)` with `on delete cascade`.
 - Both tables: RLS, an explicit grant to `authenticated`, and four separate policies on `(select auth.uid()) = user_id`.
-- View `expense_set_summaries` (`security_invoker = true`): `id`, `name`, `created_at`, `record_count`, `first_date`, `last_date`. Left join, so a set without records still appears. Grant `select` to `authenticated` only.
-- Function `save_expense_set(p_id uuid, p_name text, p_records jsonb) returns void`: `security invoker`, `search_path = ''`, rejects anything but an array of 1 to 500, inserts the set, then the records with `position` from `with ordinality`. Revoke execute from `public` and `anon`; grant it to `authenticated`.
+- View `transaction_set_summaries` (`security_invoker = true`): `id`, `name`, `created_at`, `record_count`, `first_date`, `last_date`. Left join, so a set without records still appears. Grant `select` to `authenticated` only.
+- Function `save_transaction_set(p_id uuid, p_name text, p_records jsonb) returns void`: `security invoker`, `search_path = ''`, rejects anything but an array of 1 to 500, inserts the set, then the records with `position` from `with ordinality`. Revoke execute from `public` and `anon`; grant it to `authenticated`.
 - No uniqueness on record content, no non-zero amount check and no category list in the database.
 
 #### 2. Database tests
 
-**Files**: `supabase/tests/database/expense_sets_isolation.test.sql`, `expense_records_isolation.test.sql`, `save_expense_set.test.sql`
+**Files**: `supabase/tests/database/transaction_sets_isolation.test.sql`, `transaction_records_isolation.test.sql`, `save_transaction_set.test.sql`
 
 **Intent**: Prove users are kept apart, and that a save is exact and all-or-nothing.
 
@@ -108,7 +109,7 @@ Create the tables, view and save function, and prove isolation and rollback.
 
 ### Overview
 
-Add `POST /api/expense-sets`, which validates a reviewed set, saves it and returns JSON.
+Add `POST /api/transaction-sets`, which validates a reviewed set, saves it and returns JSON.
 
 ### Changes Required:
 
@@ -128,7 +129,7 @@ Add `POST /api/expense-sets`, which validates a reviewed set, saves it and retur
 
 #### 3. Browser-safe contract
 
-**File**: `src/lib/expense-set.ts` with a colocated test
+**File**: `src/lib/transaction-set.ts` with a colocated test
 
 **Intent**: Hold what the browser and server share, without pulling zod into the browser bundle.
 
@@ -136,18 +137,20 @@ Add `POST /api/expense-sets`, which validates a reviewed set, saves it and retur
 
 #### 4. Validation and service
 
-**Files**: `src/lib/services/expense-set-schema.ts` with a colocated test, `src/lib/services/expense-sets.ts`
+**Category**: add `Wypłata gotówki` to `DEFAULT_CATEGORIES` in `src/lib/categories.ts` as a special (non-spending) category, so `CASH_WITHDRAWAL` can be picked.
+
+**Files**: `src/lib/services/transaction-set-schema.ts` with a colocated test, `src/lib/services/transaction-sets.ts`
 
 **Intent**: Reject bad input without altering good input, then make the single RPC call.
 
 **Contract**:
 
 - Schema: UUID id; trimmed name; 1 to 500 records; real date; non-empty title; safe integer amount of at most 14 digits; category in `DEFAULT_CATEGORIES`; `maskNumbers(x) === x` for title and details; no NUL or unpaired surrogate in any text. Records are never trimmed and have no length limit beyond the body size.
-- The service adds `special` and calls `save_expense_set`. On `23505` it looks up the id among the user's own sets: found means already saved, otherwise `name_taken`.
+- The service replaces `amountGrosze` with `amount` (a decimal string such as `"-123.45"`), adds `type` and calls `save_transaction_set`. On `23505` it looks up the id among the user's own sets: found means already saved, otherwise `name_taken`.
 
 #### 5. Endpoint
 
-**File**: `src/pages/api/expense-sets.ts`
+**File**: `src/pages/api/transaction-sets.ts`
 
 **Intent**: Connect request, validation and service, always answering with JSON.
 
@@ -188,11 +191,11 @@ Show the user's saved sets on the dashboard.
 
 #### 1. List query
 
-**Files**: `src/lib/services/expense-sets.ts`, `src/types.ts`
+**Files**: `src/lib/services/transaction-sets.ts`, `src/types.ts`
 
 **Intent**: Read the summaries through `locals.supabase`, and distinguish "no sets" from "could not load".
 
-**Contract**: An `ExpenseSetSummary` type. Order: `last_date` descending with nulls last, then `created_at` descending, then `id`.
+**Contract**: An `TransactionSetSummary` type. Order: `last_date` descending with nulls last, then `created_at` descending, then `id`.
 
 #### 2. List component
 
@@ -237,13 +240,13 @@ Add the name form and complete the flow from bank file to dashboard.
 
 #### 1. Save logic
 
-**Files**: `src/components/hooks/useSaveExpenseSet.ts`, `src/components/hooks/useImportReview.ts`, `src/lib/expense-set.ts` and its test
+**Files**: `src/components/hooks/useSaveTransactionSet.ts`, `src/components/hooks/useImportReview.ts`, `src/lib/transaction-set.ts` and its test
 
 **Intent**: Send the set, keep the review after any failure, and leave cleanly on success.
 
 **Contract**:
 
-- Holds the retry id described under Critical Implementation Details. A pure function in `src/lib/expense-set.ts` decides whether to reuse it or create a new one; the hook only calls it.
+- Holds the retry id described under Critical Implementation Details. A pure function in `src/lib/transaction-set.ts` decides whether to reuse it or create a new one; the hook only calls it.
 - Blocks a second submit while pending and times out after 30 seconds.
 - Remembers that an attempt ended without a definite answer (timeout, network failure or `unknown`), until a save succeeds or a new file is imported.
 - On success it turns off the leave warning and opens `/dashboard`. If Back restores the page from the browser cache, the saved review is cleared.
@@ -267,7 +270,7 @@ Add the name form and complete the flow from bank file to dashboard.
 
 **Files**: `src/components/dev/ImportStates.tsx`, `src/pages/dev/kitchen-sink.astro`, `CLAUDE.md`
 
-**Intent**: Show the form's default, name error, `?` left, saving, signed-out and failed states. Update the note that only the file input is ever disabled (`importNotApplicable`). Add a short "Expense sets" section to CLAUDE.md covering the RPC, the composite key, exactness and error logging.
+**Intent**: Show the form's default, name error, `?` left, saving, signed-out and failed states. Update the note that only the file input is ever disabled (`importNotApplicable`). Add a short "Transaction sets" section to CLAUDE.md covering the RPC, the composite key, exactness and error logging.
 
 ### Success Criteria:
 
@@ -340,13 +343,13 @@ Workers Free allows 10 ms CPU per request. Parsing and validating 500 records to
 
 #### Automated
 
-- [ ] 1.1 Migration guard passes: `npm run db:check`
-- [ ] 1.2 All migrations apply from scratch: `npx supabase db reset` (this wipes local data)
-- [ ] 1.3 Database tests pass: `npm run test:db`
+- [x] 1.1 Migration guard passes: `npm run db:check`
+- [x] 1.2 All migrations apply from scratch: `npx supabase db reset` (this wipes local data)
+- [x] 1.3 Database tests pass: `npm run test:db`
 
 #### Manual
 
-- [ ] 1.4 The migration has been read once against the CLAUDE.md rules for user-owned tables
+- [x] 1.4 The migration has been read once against the CLAUDE.md rules for user-owned tables
 
 ### Phase 2: Save Endpoint
 

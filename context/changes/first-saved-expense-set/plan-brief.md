@@ -1,4 +1,4 @@
-# Save a Reviewed Import as a Named Expense Set (S-03): Plan Brief
+# Save a Reviewed Import as a Named Transaction Set (S-03): Plan Brief
 
 > Full plan: `context/changes/first-saved-expense-set/plan.md`
 > Research: `context/changes/first-saved-expense-set/research.md`
@@ -24,7 +24,7 @@ An import of 1 to 500 records can be saved under a unique name once no record ha
 | Exactness            | Validate strictly, never change a record                     | Saved data must equal what was reviewed                           | Research |
 | Set name             | Trimmed, and unique ignoring case                            | Prevents sets that look alike in the list                         | Plan     |
 | Size limit           | Import cap lowered from 2,000 to 500 rows                    | Keeps saves closer to the 10 ms CPU limit on Workers Free         | Plan     |
-| Special categories   | A flag stored with each record, set by the server            | Totals in S-07 stay correct after categories are renamed          | Plan     |
+| Transaction type     | `INCOME`, `EXPENSE`, `INTERNAL_TRANSFER`, `CASH_WITHDRAWAL`, set by the server          | Enum can grow; refunds are `INCOME`, own transfers and deposits `INTERNAL_TRANSFER`     | Plan     |
 | Newest set           | Latest transaction date; on a tie, the last saved            | The list reads as a timeline of months                            | Plan     |
 | Date range and count | Computed by a database view                                  | Later edits (S-08) can't leave a stale date                       | Plan     |
 | Repeated save        | An unchanged retry of a stored set counts as saved           | A lost response causes neither a false error nor a duplicate      | Plan     |
@@ -36,7 +36,7 @@ An import of 1 to 500 records can be saved under a unique name once no record ha
 **In scope:**
 
 - Tables, summary view, save function and database tests
-- `POST /api/expense-sets` with validation and retry handling
+- `POST /api/transaction-sets` with validation and retry handling
 - Dashboard list with empty and error states
 - Name form on the import page
 
@@ -49,7 +49,7 @@ An import of 1 to 500 records can be saved under a unique name once no record ha
 
 ## Architecture / Approach
 
-Import page → `POST /api/expense-sets` → validation → one call to `save_expense_set` → two tables. The dashboard reads the `expense_set_summaries` view. Row-level security applies throughout, because both the function and the view run with the user's own rights.
+Import page → `POST /api/transaction-sets` → validation → one call to `save_transaction_set` → two tables. The dashboard reads the `transaction_set_summaries` view. Row-level security applies throughout, because both the function and the view run with the user's own rights.
 
 ## Phases at a Glance
 
